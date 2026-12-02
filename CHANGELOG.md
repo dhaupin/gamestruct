@@ -47,6 +47,34 @@ a regression test in `tests/qc-edges.test.mjs`.
   refused by name, and `bundle-embedded --out` to an unwritable path is a
   clean exit 2 instead of a stack trace.
 
+Round 6 (the real thing: Chromium, the MCP SDK, load):
+
+The first five rounds read the code and drove it in Node. This round ran it
+where it actually lives, and found what fixtures cannot:
+
+- **`DoorClient` could not talk to a door from a browser at all.** The default
+  transport captured the global `fetch` unbound and called it off the instance,
+  so every request died with "Failed to execute 'fetch' on 'Window': Illegal
+  invocation". Node never notices; Chromium always does. The default is bound
+  now, and the whole browser lane (observe / catalog / act / wait_for / events
+  / see) runs.
+- **The DOM adapter's name order was wrong**: a `placeholder` outranked a real
+  `<label for>`, so a field read "you@example.com" where Chromium reads "Email
+  address". The order is the accname order now (aria, native label, title,
+  placeholder, text).
+- **A table had no name**: its `<caption>` was ignored ("Prices" in Chromium).
+- **A heading had no level**: `h2` now carries level 2 (aria-level still wins),
+  so an agent sees the outline a screen reader navigates by.
+
+Verified against Chromium's OWN computed accessibility tree (CDP): every named
+control in the test page now matches on role and name, with no mismatches. The
+official MCP SDK drives `gamestruct mcp` over stdio end to end (handshake, tool
+list, `act`, `see`, an unknown tool as a refusal), and 460 parallel primitives
+against one door hold (300 acts, 100 interleaved observes, 40 concurrent async
+handlers, 20 waits; the ring stays monotonic and bounded, the tree stays
+consistent, last write wins). The harnesses live in `labs/qc-*.mjs`; they need
+playwright / the MCP SDK, so they are NOT part of `npm test`.
+
 Round 5 (the client transport: a brain must not hang):
 
 - **`DoorClient` had no timeout.** A door that accepted the connection and

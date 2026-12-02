@@ -542,3 +542,44 @@ test('client: a 200 with no JSON is a refusal, never null', async () => {
         await new Promise((resolve) => server.close(resolve));
     }
 });
+
+// ---- round 6: what a real browser found (Chromium, the MCP SDK, load) -----
+
+test('dom: a native <label for> outranks the placeholder (the accname order)', async () => {
+    const { fromElement } = await import('../lib/adapters/dom.mjs');
+    const bridge = fromElement(fakeEl('div', {}, [
+        fakeEl('label', { for: 'email' }, [], 'Email address'),
+        fakeEl('input', { id: 'email', type: 'email', placeholder: 'you@example.com' }),
+    ]));
+    assert.equal(bridge.tree.get('dom:email').name, 'Email address');
+});
+
+test('dom: a table is named by its caption, a heading carries its level', async () => {
+    const { fromElement } = await import('../lib/adapters/dom.mjs');
+    const bridge = fromElement(fakeEl('div', {}, [
+        fakeEl('table', {}, [fakeEl('caption', {}, [], 'Prices'), fakeEl('tr', {}, [fakeEl('td', {}, [], 'x')])]),
+        fakeEl('h2', {}, [], 'Title'),
+        fakeEl('h3', { 'aria-level': '6' }, [], 'Deep'),
+    ]));
+    const byName = (name) => bridge.tree.list().find((n) => n.name === name);
+    assert.equal(byName('Prices').name, 'Prices', 'the caption is the accessible name');
+    assert.equal(byName('Title').level, 2, 'h2 is level 2 without aria-level');
+    assert.equal(byName('Deep').level, 6, 'aria-level wins over the tag');
+});
+
+test('client: the default fetch is bound (a browser throws "Illegal invocation")', async () => {
+    const { DoorClient } = await import('../lib/adapters/vant.mjs');
+    const realFetch = globalThis.fetch;
+    const strictFetch = function (url, init) {
+        if (this !== globalThis) throw new TypeError('Illegal invocation');
+        return Promise.resolve({ ok: true, status: 200, json: async () => ({ ok: true, nodes: [], frame: 0 }) });
+    };
+    globalThis.fetch = strictFetch;
+    try {
+        const client = new DoorClient({ url: 'http://example.invalid' });
+        const res = await client.observe();
+        assert.equal(res.ok, true, 'the bound default survives being called off an instance');
+    } finally {
+        globalThis.fetch = realFetch;
+    }
+});

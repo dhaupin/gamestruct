@@ -718,7 +718,16 @@ prototype key as a role (webform + the Godot preset), and the world adapter
 inventing names / dropping id `0` / crashing on a circular event.
 Round 5 (the client transport): DoorClient had no timeout (a hung door hung the
 brain) and a 200-with-no-body returned null. Both are named refusals now.
-Tests 200 + 37, selfcheck 35, packs 10/10. Known limitation, documented in
+Round 6 (the real thing): installed Chromium + the official MCP SDK outside the
+repo and ran the lane for real. Found that DoorClient's default fetch was
+unbound (every browser request died with "Illegal invocation"), that the DOM
+adapter's placeholder outranked a native <label>, that a table's <caption> was
+ignored, and that a heading carried no level. Verified our tree against
+Chromium's own accessibility tree (role + name, no mismatches), the MCP SDK
+against `gamestruct mcp` over stdio, and 460 parallel primitives against one
+door. Harnesses: labs/qc-browser-dom.mjs, qc-browser-lane.mjs, qc-mcp-sdk.mjs,
+qc-load.mjs (need playwright / the SDK; not in npm test).
+Tests 203 + 37, selfcheck 35, packs 10/10. Known limitation, documented in
 N35: the approval DECISION surface is the host's (the contract carries the
 refusal + event; the bridge invents no node for a decision it does not own).
 Also: a world-specific *computed* predicate (`hp_below`) stays door-side; over

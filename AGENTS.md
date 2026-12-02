@@ -56,6 +56,10 @@ scripts/verify-release.cjs  the post-publish trust ladder (npm + GH release)
 scripts/ship-from-download.cjs  the phone publish lane (family-reusable)
 labs/battery.json         the committed self-check contract (gamestruct-battery@1)
 labs/playtest.mjs         the live play-test harness (a reference brain; drives a running door through all five primitives incl. see)
+labs/qc-*.mjs             the real-thing QC harnesses (Chromium a11y + browser lane,
+                          the official MCP SDK over stdio, a load run). They need
+                          playwright / @modelcontextprotocol/sdk in a scratch dir
+                          (GAMESTRUCT_QC_DEPS) and are NOT part of npm test.
 labs/TASKS.md             session log (operational history)
 labs/synmergia-review.md  the first world's integration review + the absorb plan
 web/scripts/build-status.mjs  the family-status@1 emitter (writes web/public/status.json)
