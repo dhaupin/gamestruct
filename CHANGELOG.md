@@ -6,6 +6,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-02
+
+### 2026-12-02 - the last cut: the wire declares its verbs, the eyes borrow a page
+
+- **a handle says what it takes.** The synmergia door now publishes `verbs` per
+  action, and the adapter wires exactly those (N9) instead of guessing from the
+  role: a handle that declares `set_value` gets it even when its role reads as a
+  button. A door that predates the field keeps the role-derived fallback, and
+  two tests pin both directions. This is the pair that made `act()` honest on
+  the wire: `observe` advertises the verb set, `act` refuses a verb the handle
+  cannot take, and a client no longer has to guess and hope.
+
 ### 2026-12-02 - the eyes can see a running page (eyestruct 1.4.0)
 
 - **session mode is one implementation, not a callback you must write.** `see`
@@ -28,13 +40,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (`file:`, `javascript:`) is refused by name before the tool runs, and the
   adapter reports the page eyestruct actually captured (`url`), not the
   endpoint it dialed.
-
-### Changed (2026-12-02)
-
-- **Agent time is a house rule.** `AGENTS.md` carries the maintainer policy near the top: stop when done, stop when stuck, spend budget on understanding, leave the trail. It is prose policy, not a battery check (railyard#125).
+- **agent time is a house rule.** `AGENTS.md` carries the maintainer policy
+  near the top: stop when done, stop when stuck, spend budget on
+  understanding, leave the trail. It is prose policy, not a battery check
+  (railyard#125).
 
 ## [1.6.0] - 2026-12-02
-
 ### 2026-12-02 - round 8: a live surface can shrink, and the index is guarded
 
 - **the tree could only grow.** `handle_absent` is a core predicate (N34), but

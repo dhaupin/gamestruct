@@ -40,7 +40,15 @@ Other rounds found the quieter kind: tool names that two handles could share, an
 
 The last round looked for something the first seven were too close to see: **the tree could only grow**. `handle_absent` had been a core predicate since v1.6, and there was no way to make anything absent - a dead enemy stayed in the tool catalog and the tab order for the rest of the session. `bridge.remove(handle)` now takes a node out of both lanes at once, with its handlers and parked approvals, and moves a focus inside it to the nearest survivor. The same round made "every rule has a test" machine-checkable instead of a house rule - it found 22 rules nobody had cited - and took the embedded binding out of the fake-bridge business by exporting a real Godot 4.4 project and driving the shipped facade through Godot's actual `JavaScriptBridge` in Chromium. Eleven checks, one real wasm boundary.
 
-All told, eight rounds, about forty defects, each one pinned by a regression test. The suite is 211 + 37 now, and the browser/MCP/load/Godot harnesses live in `labs/` where you can run them yourself.
+All told, eight rounds, about forty defects, each one pinned by a regression test. The suite is 217 + 37 now, and the browser/MCP/load/Godot harnesses live in `labs/` where you can run them yourself.
+
+## Two things the first world asked for
+
+Synmergia - the Godot MMORPG that is this contract's first world - drove the last two, and both were holes a client could fall into without a bug anywhere.
+
+**A handle says what it takes.** A live play-test found a client had to guess: `observe()` listed actions but never said which verbs each one accepted, and `act()` answered `ok: true` to a verb that did nothing. The door now publishes `verbs` per action (`["set_value"]`, `["activate"]`), the adapter wires exactly the declared set (N9) and keeps the role-derived fallback for doors that predate the field, and `act()` refuses an undeclared verb by name. A refusal you can read beats a success that lies.
+
+**The eyes can borrow a page.** `see` had two modes and only one worked out of the box: URL mode shelled `eyestruct spot`, while session mode asked the adopter to write the capture. eyestruct 1.4.0 closed the gap with `spot --session <cdp-endpoint>` - connect to a browser already showing the page, take one frame, disconnect without closing it - so both modes are now the same `spot`. `createSeeAdapter({ session })` binds the live page once, which is what lets an agent's `see({ label })` see a running canvas without ever naming an endpoint. The wasm probe proves it in CI: it drives the client to the world by stable handle, hands its own DevTools port to eyestruct, and the frame (the world, not a menu) rides the job as an artifact.
 
 ## The contract
 
