@@ -30,13 +30,17 @@ Five things, and each one is a numbered rule now.
 
 Plus two structural ones from earlier in the line: N32 lets a world describe its surface as a flat row list and the contract folds it, and N33 serves MCP over stdio from a running door.
 
-## Then we tried to break it, for seven rounds
+## Then we tried to break it, for eight rounds
 
 A release that only proves the happy path is a press release. So the last stretch was adversarial: read every surface, fuzz the boundaries, then run the thing for real - a real Chromium, the official MCP SDK over stdio, and a load run.
 
 The real tools earned their keep. **Chromium found that the client could not talk to a door from a browser at all** - the default transport captured the global `fetch` unbound, so every request died with `Illegal invocation`. Node never notices that. The same run compared our tree against Chromium's own computed accessibility tree and found that a `placeholder` outranked a real `<label for>`, that a table's `<caption>` was ignored, and that headings carried no level. A real screenshot through the eyes then showed the ring retaining every capture - 256 entries of a 2 MiB data URL is half a gigabyte, re-serialized on every poll.
 
-Other rounds found the quieter kind: tool names that two handles could share, an ambiguous name resolved to an arbitrary node, a `NaN` that reached the wire as `null`, an embedded facade that answered `ok: true` for a door that never ran, a client that hung instead of refusing. All told, seven rounds, about forty defects, each one pinned by a regression test. The suite is 205 + 37 now, and the browser/MCP/load harnesses live in `labs/` where you can run them yourself.
+Other rounds found the quieter kind: tool names that two handles could share, an ambiguous name resolved to an arbitrary node, a `NaN` that reached the wire as `null`, an embedded facade that answered `ok: true` for a door that never ran, a client that hung instead of refusing.
+
+The last round looked for something the first seven were too close to see: **the tree could only grow**. `handle_absent` had been a core predicate since v1.6, and there was no way to make anything absent - a dead enemy stayed in the tool catalog and the tab order for the rest of the session. `bridge.remove(handle)` now takes a node out of both lanes at once, with its handlers and parked approvals, and moves a focus inside it to the nearest survivor. The same round made "every rule has a test" machine-checkable instead of a house rule - it found 22 rules nobody had cited - and took the embedded binding out of the fake-bridge business by exporting a real Godot 4.4 project and driving the shipped facade through Godot's actual `JavaScriptBridge` in Chromium. Eleven checks, one real wasm boundary.
+
+All told, eight rounds, about forty defects, each one pinned by a regression test. The suite is 211 + 37 now, and the browser/MCP/load/Godot harnesses live in `labs/` where you can run them yourself.
 
 ## The contract
 
