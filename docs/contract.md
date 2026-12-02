@@ -52,6 +52,21 @@ import { mintHandle } from 'gamestruct'
 mintHandle('ui', 'start')   // 'ui:start'
 ```
 
+A surface that can only grow is not a live surface. When an entity leaves - an
+enemy dies, a dialog closes, a row scrolls out of a virtualized list - remove
+its handle and it leaves **both** lanes at once (the tab order and the tool
+catalog are the same set):
+
+```js
+bridge.remove('world:target:wolf_1')   // -> 1 handle dropped, or 0 if already gone
+```
+
+The node's handlers and any parked approval go with it, a focus inside the
+removed subtree moves to the nearest surviving ancestor, and the ring records
+the disappearance - so `wait_for({ handle_absent: 'world:target:wolf_1' })`
+resolves for a client that was watching. The root is the surface itself and
+cannot be removed.
+
 ## Predicates
 
 `wait_for` takes a field-match object. The core keys every door evaluates

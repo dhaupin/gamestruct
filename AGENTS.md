@@ -45,6 +45,9 @@ lib/audit-runner.mjs      the audit runner over a wire (N31: exit 0/1/2)
 lib/selfcheck.mjs         the self-checks `gamestruct check` runs
 lib/index.mjs             the barrel
 tests/bridgeworks.test.mjs  the suite
+tests/rules-index.test.mjs  the rule-index guard: every SPEC N-rule must be
+                          contiguous, named by a test (house rule 4), and
+                          covered by the conformance index
 tests/audit-runner.test.mjs  the CLI runner's exit-code contract (N31)
 tests/rules-v1_6.test.mjs  the predicate vocabulary, the approval gate, the data URL, the bundle
 web/                      the landing (prestruct + Vite + React; gamestruct.creadev.org)
@@ -55,7 +58,10 @@ scripts/release-notes.cjs   the GH release body extractor (from CHANGELOG.md)
 scripts/verify-release.cjs  the post-publish trust ladder (npm + GH release)
 scripts/ship-from-download.cjs  the phone publish lane (family-reusable)
 labs/battery.json         the committed self-check contract (gamestruct-battery@1)
-labs/playtest.mjs         the live play-test harness (a reference brain; drives a running door through all five primitives incl. see)
+labs/playtest.mjs         the live play-test harness
+labs/godot-probe/         a real Godot 4.4 web export of the embedded callbacks
+labs/qc-godot.mjs         the embedded facade driven through Godot's real
+                          JavaScriptBridge (needs Godot + playwright, out of tree) (a reference brain; drives a running door through all five primitives incl. see)
 labs/qc-*.mjs             the real-thing QC harnesses (Chromium a11y + browser lane,
                           the official MCP SDK over stdio, a load run). They need
                           playwright / @modelcontextprotocol/sdk in a scratch dir

@@ -8,6 +8,31 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [1.6.0] - 2026-12-02
 
+### 2026-12-02 - round 8: a live surface can shrink, and the index is guarded
+
+- **the tree could only grow.** `handle_absent` is a core predicate (N34), but
+  the reference tree had no way to remove a node, so a dead enemy stayed in the
+  catalog and the tab order forever, and `handle_absent` could only ever be
+  satisfied by a handle that was never added. `Tree.remove(id)` drops a subtree
+  and unlinks it; `Bridge.remove(handle)` takes it out of BOTH lanes, drops its
+  handlers and parked approvals, moves a focus inside it to the nearest
+  surviving ancestor, and records the disappearance on the ring.
+- **house rule 4 is enforced now.** `tests/rules-index.test.mjs` fails when a
+  rule number is not contiguous, is not named by any test, or is missing from
+  the conformance index. It found 22 rules with no citation; the tests that
+  cover them now name them.
+- **the embedded binding is proven in Godot, not assumed.** `labs/godot-probe/`
+  is a real Godot 4.4.1 web export (wasm, no threads) and `labs/qc-godot.mjs`
+  drives the shipped IIFE facade through Godot's actual `JavaScriptBridge` in
+  Chromium: 11 checks, including a value crossing INTO GDScript, a blind
+  `see()` refused honestly, and a silent host refused rather than answered
+  with the previous result.
+- measured, not asserted: 1k nodes is 0.4 ms per `observe` and 1.3 ms per tool
+  catalog; 64k nodes is 33 ms / 67 ms. A six-round soak (123k events, 1.8k
+  captures) holds the JS heap flat at 5 MB, and the ring at 45 KB - the RSS
+  creep is allocator page retention, not a leak. Bounding a small event costs
+  ~1.6 us.
+
 ### 2026-12-02 - the release: 1.6.0 (SPEC v1.7)
 
 - `gamestruct predicates [--json]` prints the `wait_for` vocabulary every

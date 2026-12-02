@@ -44,7 +44,7 @@ test('mintHandle requires a stable local part', () => {
     assert.throws(() => mintHandle('ui', ''));
 });
 
-test('tree rejects duplicate handles', () => {
+test('tree rejects duplicate handles (N19)', () => {
     const b = demo();
     assert.throws(() => b.tree.add(null, { id: 'ui:start', role: ROLES.BUTTON, name: 'dup' }));
 });
@@ -55,21 +55,21 @@ test('tree.add with a null parent attaches to the root', () => {
     assert.equal(b.tree.size(), 5);
 });
 
-test('human lane: focus order is the linear traversal', () => {
+test('human lane: focus order is the linear traversal (N10)', () => {
     const b = demo();
     const r = human.render(b);
     assert.deepEqual(r.focusOrder, ['ui:start', 'ui:volume', 'ui:mute']);
     assert.equal(r.nodes.find((n) => n.id === 'ui:volume').value, 50);
 });
 
-test('human lane: a11y dump marks the focus', () => {
+test('human lane: a11y dump marks the focus (N11)', () => {
     const b = demo();
     b.focus('ui:mute');
     const dump = human.a11yDump(b);
     assert.match(dump, /\[\*\]\s+checkbox "Mute"/);
 });
 
-test('human lane: audit flags an unlabeled button', () => {
+test('human lane: audit flags an unlabeled button (N6/N12)', () => {
     const b = new Bridge({ name: 'bad' });
     b.tree.add(null, { id: 'ui:oops', role: ROLES.BUTTON, name: '' });
     const res = human.audit(b);
@@ -135,14 +135,14 @@ test('human lane: auditNodes grades a plain remote snapshot with the same law (N
     assert.ok(res.problems.some((p) => p.id === 'ui:a' && /duplicate/.test(p.problem)));
 });
 
-test('human lane: live roles carry politeness', () => {
+test('human lane: live roles carry politeness (N7)', () => {
     const b = demo();
     const status = human.render(b).nodes.find((n) => n.id === 'ui:status');
     assert.equal(status.live, true);
     assert.equal(status.politeness, 'polite');
 });
 
-test('agent lane: one tool per actionable node with an inputSchema', () => {
+test('agent lane: one tool per actionable node with an inputSchema (N13)', () => {
     const tools = agent.toolCatalog(demo());
     assert.equal(tools.length, 3);
     const vol = tools.find((t) => t._handle === 'ui:volume');
@@ -150,44 +150,44 @@ test('agent lane: one tool per actionable node with an inputSchema', () => {
     assert.equal(vol.inputSchema.properties.value.type, 'number');
 });
 
-test('agent lane: tool name slugs a handle', () => {
+test('agent lane: tool name slugs a handle (N13/N15)', () => {
     assert.equal(agent.toolName('ui:start'), 'act__ui_3a_start');
 });
 
-test('agent lane: toolCall routes back to act()', async () => {
+test('agent lane: toolCall routes back to act() (N14)', async () => {
     const b = demo();
     const res = await agent.toolCall(b, 'act__ui_3a_mute', {});
     assert.equal(res.ok, true);
     assert.equal(res.id, 'ui:mute');
 });
 
-test('agent lane: affordances list the operable handles', () => {
+test('agent lane: affordances list the operable handles (N14)', () => {
     const aff = agent.affordances(demo());
     assert.deepEqual(aff.map((a) => a.handle), ['ui:start', 'ui:volume', 'ui:mute']);
 });
 
-test('bridge: act refuses an unknown handle', () => {
+test('bridge: act refuses an unknown handle (N1/N2)', () => {
     assert.equal(demo().act('ui:nope').ok, false);
 });
 
-test('bridge: act refuses a verb the node does not declare', () => {
+test('bridge: act refuses a verb the node does not declare (N2/N9)', () => {
     assert.equal(demo().act('ui:start', ACTIONS.SET_VALUE, 1).ok, false);
 });
 
-test('bridge: act refuses a disabled node', () => {
+test('bridge: act refuses a disabled node (N2)', () => {
     const b = demo();
     b.tree.get('ui:start').disabled = true;
     assert.equal(b.act('ui:start').ok, false);
 });
 
-test('bridge: act records a change event', () => {
+test('bridge: act records a change event (N4)', () => {
     const b = demo();
     b.act('ui:volume', ACTIONS.SET_VALUE, 75);
     const ev = b.events(-1).events;
     assert.ok(ev.some((e) => e.kind === 'change' && e.detail.id === 'ui:volume'));
 });
 
-test('bridge: events(since) is an honest cursor', () => {
+test('bridge: events(since) is an honest cursor (N4)', () => {
     const b = demo();
     b.act('ui:start');
     const cursor = b.ring.frame;
@@ -195,14 +195,14 @@ test('bridge: events(since) is an honest cursor', () => {
     assert.equal(b.events(cursor).events.length, 1);
 });
 
-test('bridge: waitFor resolves on a predicate', async () => {
+test('bridge: waitFor resolves on a predicate (N3)', async () => {
     const b = demo();
     const p = b.waitFor((s) => s.summary.actionable >= 3, 200);
     b.act('ui:start');
     assert.equal((await p).ok, true);
 });
 
-test('bridge: waitFor times out honestly', async () => {
+test('bridge: waitFor times out honestly (N3)', async () => {
     const b = demo();
     const res = await b.waitFor((s) => s.summary.nodes > 9999, 60);
     assert.equal(res.ok, false);
@@ -216,7 +216,7 @@ test('ring: capacity drops the oldest entries', () => {
     assert.equal(ring.all()[0].detail.id, 'n2');
 });
 
-test('http binding: serves observe/act/events', async () => {
+test('http binding: serves observe/act/events (N16)', async () => {
     const handle = bindings.http.createHandler(demo());
     const obs = await handle({ method: 'GET', url: '/observe' });
     assert.equal(obs.status, 200);
@@ -227,7 +227,7 @@ test('http binding: serves observe/act/events', async () => {
     assert.ok(ev.body.events.length);
 });
 
-test('http binding: fail-closed on a bad token', async () => {
+test('http binding: fail-closed on a bad token (N20)', async () => {
     const handle = bindings.http.createHandler(demo(), { token: 't0k' });
     assert.equal((await handle({ method: 'GET', url: '/observe', headers: {} })).status, 401);
     const ok = await handle({ method: 'GET', url: '/observe', headers: { authorization: 'Bearer t0k' } });
@@ -239,7 +239,7 @@ test('http binding: 404 on an unknown route', async () => {
     assert.equal((await handle({ method: 'GET', url: '/nope' })).status, 404);
 });
 
-test('mcp binding: initialize/tools-list/tools-call', async () => {
+test('mcp binding: initialize/tools-list/tools-call (N17)', async () => {
     const handle = bindings.mcp.createHandler(demo());
     const init = await handle({ id: 1, method: 'initialize' });
     assert.ok(init.result.serverInfo.name.includes('demo'));
@@ -562,7 +562,7 @@ test('vant adapter: an unreachable door is reported, never thrown', async () => 
     assert.match(res.reason, /unreachable/);
 });
 
-test('vant adapter: DoorClient injects the fetch (the transport wall)', async () => {
+test('vant adapter: DoorClient injects the fetch (the transport wall, N25)', async () => {
     // A door URL is an operator-supplied address; a brain must be able to
     // route every call through its OWN walled fetch. Inject one and prove it
     // is the one called -- global fetch is never touched.
@@ -579,7 +579,7 @@ test('vant adapter: DoorClient injects the fetch (the transport wall)', async ()
     assert.equal(calls[0].method, 'GET');
 });
 
-test('vant adapter: a 409 refusal body is returned verbatim (the door reason, not "http 409")', async () => {
+test('vant adapter: a 409 refusal body is returned verbatim (the door reason, not "http 409", N26)', async () => {
     // N2/N21: the binding carries a refusal as HTTP 409 with a { ok:false,
     // reason } body. The client must read that body as DATA, never collapse it
     // to a generic http status -- the door's own reason is the value.
@@ -599,7 +599,7 @@ test('vant adapter: a 408 honest timeout body is returned verbatim', async () =>
     assert.equal(res.reason, 'timeout');
 });
 
-test('bridge: observe advertises whether the surface has eyes (N29)', () => {
+test('bridge: observe advertises whether the surface has eyes (N5/N29)', () => {
     const b = demo();
     assert.equal(b.observe().canSee, false);
     b.onSee(() => ({ path: '/tmp/frame.png' }));
@@ -1024,7 +1024,7 @@ function boundary(host) {
     };
 }
 
-test('embedded binding: a door built from a Bridge answers JSON strings (N27)', () => {
+test('embedded binding: a door built from a Bridge answers JSON strings (N18/N27)', () => {
     const b = demo();
     const door = embedDoor(b);
     const snap = JSON.parse(door.observe());

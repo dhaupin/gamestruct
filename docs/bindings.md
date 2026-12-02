@@ -98,6 +98,13 @@ Three laws, live-verified on a wasm host at once:
 3. an object literal **containing** host callbacks does not survive the
    outbound marshal (it lands as `undefined`).
 
+The receipt is re-runnable: `labs/godot-probe/` is a four-file Godot project
+and `labs/qc-godot.mjs` exports it, serves it, and drives the shipped IIFE
+facade through Godot's real `JavaScriptBridge` in Chromium - observe, act, a
+value crossing in, an honest blind `see`, a silent host refused (never handed
+back the last answer), and the next poll working. Eleven checks, one real
+wasm boundary.
+
 So the payload crosses as JSON **text**, the host **publishes** its JSON on a
 side channel, and the facade is **built on the client side**. A callback runs
 synchronously, so the facade reads the side channel back in the same turn.

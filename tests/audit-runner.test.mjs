@@ -72,7 +72,7 @@ async function runCli(args) {
     }
 }
 
-test('audit runner: the in-process law returns 1 and names the handle and partner', async () => {
+test('audit runner: the in-process law returns 1 and names the handle and partner (N31)', async () => {
     const { exitCode, report } = await runAudit({ bridge: hudBridge() });
     assert.equal(exitCode, EXIT_FAIL);
     assert.equal(report.ok, false);

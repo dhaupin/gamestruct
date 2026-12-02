@@ -329,7 +329,7 @@ test('http: a malformed query escape is a bad request, not a crash', async () =>
     assert.deepEqual(res.body.events, []);
 });
 
-test('http: the wire is bounded (body, wait, serializable result)', async () => {
+test('http: the wire is bounded (body, wait, serializable result) (N36)', async () => {
     const bridge = new Bridge({ name: 'x' });
     bridge.tree.add(null, { id: 'ui:a', role: ROLES.BUTTON, name: 'A' });
     const circular = {};
@@ -349,7 +349,7 @@ test('http: the wire is bounded (body, wait, serializable result)', async () => 
     assert.doesNotThrow(() => JSON.stringify(round.body), 'the host can always serialize the refusal');
 });
 
-test('human lane: a node with no verbs is not a tab stop (both lanes agree)', async () => {
+test('human lane: a node with no verbs is not a tab stop (both lanes agree, N8)', async () => {
     const bridge = new Bridge({ name: 'x' });
     bridge.tree.add(null, { id: 'ui:ro', role: ROLES.BUTTON, name: 'Read only', actions: [] });
     const rec = render(bridge).nodes.find((n) => n.id === 'ui:ro');
@@ -586,7 +586,7 @@ test('client: the default fetch is bound (a browser throws "Illegal invocation")
 
 // ---- round 7: the eyes and the ring under real bytes ----------------------
 
-test('ring: an entry is bounded by size, not only by count', async () => {
+test('ring: an entry is bounded by size, not only by count (N37)', async () => {
     const { EventRing, RING_DETAIL_MAX } = await import('../lib/events.mjs');
     const ring = new EventRing(4);
     ring.change('ui:t', 'value', 'x'.repeat(900000));
@@ -618,4 +618,68 @@ test('see: the event carries a summary, never the pixels', async () => {
     assert.match(event.detail.url, /data url/);
     assert.equal(event.detail.bytes, 4096);
     assert.equal(event.detail.label, 'shot');
+});
+
+// ---- round 8: a live surface can shrink ------------------------------------
+
+test('tree.remove drops a subtree and unlinks it from the parent', async () => {
+    const { Bridge, ROLES } = await import('../lib/index.mjs');
+    const b = new Bridge({ name: 'x' });
+    b.tree.add(null, { id: 'ui:list', role: ROLES.LIST, name: 'Party' });
+    b.tree.add('ui:list', { id: 'ui:wolf', role: ROLES.GROUP, name: 'Wolf' });
+    b.tree.add('ui:wolf', { id: 'ui:wolf:hp', role: ROLES.TEXT, name: 'HP' });
+    b.tree.add('ui:list', { id: 'ui:imp', role: ROLES.TEXT, name: 'Imp' });
+
+    assert.equal(b.tree.remove('ui:wolf'), 2, 'the node AND its subtree');
+    assert.equal(b.tree.has('ui:wolf'), false);
+    assert.equal(b.tree.has('ui:wolf:hp'), false);
+    assert.deepEqual(b.tree.get('ui:list').children, ['ui:imp'], 'the parent no longer lists it');
+    assert.equal(b.tree.remove('ui:never'), 0, 'removing an absent handle is a no-op you can detect');
+    assert.throws(() => b.tree.remove('root'), /the root is the surface/, 'the surface itself cannot be removed');
+});
+
+test('bridge.remove takes the node out of BOTH lanes, its handlers, and the focus', async () => {
+    const { Bridge, ROLES, human, agent } = await import('../lib/index.mjs');
+    const b = new Bridge({ name: 'x' });
+    b.tree.add(null, { id: 'ui:list', role: ROLES.LIST, name: 'Party' });
+    b.tree.add('ui:list', { id: 'ui:wolf', role: ROLES.BUTTON, name: 'Attack wolf' });
+    b.tree.add('ui:list', { id: 'ui:imp', role: ROLES.BUTTON, name: 'Attack imp' });
+    b.on('ui:wolf', { activate: () => 'hit' });
+    b.on('ui:imp', { activate: () => 'hit' });
+    b.focus('ui:wolf');
+
+    assert.equal(b.remove('ui:wolf'), 1);
+    assert.throws(() => b.remove('root'), /the root is the surface/, 'the surface cannot remove itself');
+    assert.ok(!agent.toolCatalog(b).some((t) => t.name.includes('wolf')), 'no dead tool in the catalog (N13)');
+    assert.ok(!human.render(b).nodes.some((n) => n.id === 'ui:wolf'), 'no dead tab stop (N8/N10)');
+    assert.equal(b.focusId, 'ui:list', 'focus moved to the nearest surviving ancestor');
+    assert.equal((await b.act('ui:wolf', 'activate')).ok, false, 'the handler went with the node');
+    assert.equal((await b.act('ui:imp', 'activate')).ok, true, 'its sibling still works');
+
+    // the disappearance is on the ring, so a client can wait for it
+    const gone = await b.waitFor({ handle_absent: 'ui:wolf' }, 500);
+    assert.equal(gone.ok, true, 'handle_absent resolves after a removal (N34)');
+    const ev = b.events(-1).events.find((e) => e.detail && e.detail.field === 'removed');
+    assert.ok(ev, 'the removal is an event');
+    assert.equal(ev.detail.id, 'ui:wolf');
+});
+
+test('http: a removed node leaves the wire (observe, catalog, act)', async () => {
+    const { Bridge, ROLES } = await import('../lib/index.mjs');
+    const { createHandler } = await import('../lib/bindings/http.mjs');
+    const b = new Bridge({ name: 'x' });
+    b.tree.add(null, { id: 'ui:a', role: ROLES.BUTTON, name: 'A' });
+    b.tree.add(null, { id: 'ui:b', role: ROLES.BUTTON, name: 'B' });
+    b.on('ui:a', { activate: () => 'a' });
+    b.on('ui:b', { activate: () => 'b' });
+    const handle = createHandler(b);
+    const before = await handle({ method: 'GET', url: '/observe', headers: {} });
+    assert.equal(before.body.nodes.length, 3);
+
+    b.remove('ui:a');
+    const after = await handle({ method: 'GET', url: '/observe', headers: {} });
+    assert.deepEqual(after.body.nodes.map((n) => n.id), ['root', 'ui:b']);
+    const act = await handle({ method: 'POST', url: '/act', headers: {}, body: { id: 'ui:a', verb: 'activate' } });
+    assert.equal(act.body.ok, false);
+    assert.equal(act.status, 409, 'a removed handle is an honest refusal, not a 500');
 });
