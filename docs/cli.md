@@ -62,6 +62,23 @@ it prints one frame and exits, so CI can read it.
 npx gamestruct tui
 ```
 
+## gamestruct mcp
+
+Serves a RUNNING door as an MCP server on stdio, so a host needs no sidecar of
+its own. Messages are newline-delimited JSON-RPC; logs go to stderr.
+
+```bash
+gamestruct mcp --door http://127.0.0.1:3789
+gamestruct mcp --door http://127.0.0.1:3789 --map-nodes ./lib/adapters/synmergia.mjs
+gamestruct mcp --door http://127.0.0.1:3789 --wait-for '{"in_world":true}' --timeout 30000
+```
+
+`--map-nodes` folds a world door's own snapshot (a flat `actions[]` list) into
+the tree; omit it when the door already serves SPEC `nodes`. `--wait-for`
+settles on a field-match predicate before serving (a game that is still
+booting). The door must be reachable at startup: an unreachable door exits
+`2` with a named reason instead of serving a stream of errors.
+
 ## version / help
 
 ```bash

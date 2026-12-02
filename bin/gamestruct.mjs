@@ -21,6 +21,8 @@ import { resolve } from 'node:path';
 import { Bridge, ROLES, ACTIONS, VERSION, human, agent } from '../lib/index.mjs';
 import { createFacade } from '../lib/bindings/embedded.mjs';
 import { runAudit, EXIT_UNREACHABLE } from '../lib/audit-runner.mjs';
+import { DoorClient } from '../lib/adapters/vant.mjs';
+import { runStdio } from '../lib/mcp-stdio.mjs';
 import * as tui from '../lib/hosts/tui.mjs';
 
 const argv = process.argv.slice(2);
@@ -35,6 +37,9 @@ switch (verb) {
         break;
     case 'doctor':
         process.exit(runDoctor());
+        break;
+    case 'mcp':
+        process.exit(await runMcpCommand(argv.slice(1)));
         break;
     case 'tui':
         process.exit(await runTui());
@@ -60,6 +65,7 @@ usage:
   gamestruct check      run the bridgeworks self-checks
   gamestruct audit      audit a live surface (see: gamestruct audit --help)
   gamestruct doctor     build a demo surface, show both lanes + the audit
+  gamestruct mcp        serve a running door as MCP on stdio (see: gamestruct mcp --help)
   gamestruct tui        drive the demo surface from the terminal (a non-visual host)
   gamestruct version    print the version
   gamestruct help       this text
@@ -86,6 +92,99 @@ options:
 
 exit: 0 clean, 1 audit failures, 2 unreachable or no surface
 `);
+}
+
+function printMcpHelp() {
+    console.error(`gamestruct mcp ${VERSION} — serve a running door as MCP on stdio
+
+usage:
+  gamestruct mcp --door <url> [--map-nodes <module>] [--token <t>] [--name <n>]
+                 [--wait-for <json>] [--timeout <ms>]
+
+options:
+  --door <url>            the running HTTP door (127.0.0.1 by default in worlds)
+  --map-nodes <module>    fold a world door's own snapshot into nodes
+                          (the adapter's doorNodes; omit for a door serving nodes)
+  --token <t>             bearer token for the door
+  --name <n>              the MCP server name (default: gamestruct:door)
+  --wait-for <json>       settle on a field-match predicate before serving
+  --timeout <ms>          the settle timeout (default 15000)
+
+Messages are newline-delimited JSON-RPC on stdin/stdout; logs go to stderr.
+exit: 0 on EOF, 2 when the door is unreachable at startup
+`);
+}
+
+async function runMcpCommand(args) {
+    const opts = { timeoutMs: 15000 };
+    let mapNodesPath = null;
+    let waitForRaw = null;
+
+    for (let i = 0; i < args.length; i++) {
+        const a = args[i];
+        if (a === '--door') {
+            opts.door = args[++i];
+        } else if (a === '--token') {
+            opts.token = args[++i];
+        } else if (a === '--name') {
+            opts.name = args[++i];
+        } else if (a === '--map-nodes') {
+            mapNodesPath = args[++i];
+        } else if (a === '--wait-for') {
+            waitForRaw = args[++i];
+        } else if (a === '--timeout') {
+            opts.timeoutMs = Number(args[++i]);
+        } else if (a === '--help' || a === '-h') {
+            printMcpHelp();
+            return 0;
+        } else {
+            console.error('mcp: unknown argument ' + JSON.stringify(a));
+            printMcpHelp();
+            return EXIT_UNREACHABLE;
+        }
+    }
+
+    if (!opts.door) {
+        console.error('mcp: pass --door <url>');
+        printMcpHelp();
+        return EXIT_UNREACHABLE;
+    }
+    if (waitForRaw !== null) {
+        try {
+            opts.waitFor = JSON.parse(waitForRaw);
+        } catch (err) {
+            console.error('mcp: --wait-for must be JSON data: ' + err.message);
+            return EXIT_UNREACHABLE;
+        }
+        if (!opts.waitFor || typeof opts.waitFor !== 'object' || Array.isArray(opts.waitFor)) {
+            console.error('mcp: --wait-for must be a JSON object');
+            return EXIT_UNREACHABLE;
+        }
+    }
+    if (mapNodesPath) {
+        try {
+            opts.mapNodes = await loadMapNodes(mapNodesPath);
+        } catch (err) {
+            console.error('mcp: ' + err.message);
+            return EXIT_UNREACHABLE;
+        }
+    }
+
+    const client = new DoorClient({ url: opts.door, token: opts.token, mapNodes: opts.mapNodes });
+    // A door that is not up yet is a startup failure, not a stream of errors:
+    // the host starts the game, then the bridge. --wait-for settles instead.
+    let ready;
+    if (opts.waitFor) {
+        ready = await client.waitFor(opts.waitFor, opts.timeoutMs);
+    } else {
+        const snap = await client.observe();
+        ready = snap && snap.ok === false ? { ok: false, reason: snap.reason } : { ok: true };
+    }
+    if (!ready || ready.ok === false) {
+        console.error('mcp: door unreachable at startup: ' + ((ready && ready.reason) || 'no answer'));
+        return EXIT_UNREACHABLE;
+    }
+    return runStdio({ client, name: opts.name });
 }
 
 async function runAuditCommand(args) {

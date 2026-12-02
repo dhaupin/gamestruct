@@ -57,6 +57,31 @@ await mcp({ id: 4, method: 'tools/call', params: { name: 'see', arguments: { lab
 surface with eyes lists a `see` tool; a blind surface does not. An unknown
 method returns JSON-RPC error `-32601`. The handler is async (the eyes are).
 
+### MCP over stdio (a running door)
+
+An MCP client speaks JSON-RPC on stdin/stdout; a world's door speaks HTTP. The
+stdio bridge joins them without adding semantics: every call delegates to the
+SAME handler above, over a bridge rebuilt from the door's current snapshot.
+
+```bash
+gamestruct mcp --door http://127.0.0.1:3789 [--map-nodes <module>] [--token <t>]
+```
+
+```js
+import { createRemoteHandler, runStdio } from 'gamestruct/mcp-stdio'
+import { DoorClient } from 'gamestruct/adapters/vant'
+
+const client = new DoorClient({ url: 'http://127.0.0.1:3789' })
+const answer = createRemoteHandler(client)({ id: 1, method: 'tools/list' })
+await runStdio({ client })   // newline-delimited JSON-RPC on stdin/stdout
+```
+
+Messages are newline-delimited JSON. `initialize` answers without the door;
+`events` is forwarded (the door owns the ring); a dead door or an unknown
+method answers a JSON-RPC error, never a throw; a malformed line answers
+`-32700` and the stream continues. Logs go to stderr, never stdout. SPEC
+**N33** is the law.
+
 ## Embedded (the third binding)
 
 A door in the SAME page or process as its client, behind a **language

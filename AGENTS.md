@@ -34,6 +34,9 @@ lib/adapters/vant.mjs       reference BRAIN adapter
 lib/adapters/webform.mjs    reference NON-GAME adapter (a plain form; the generality receipt)
 lib/adapters/dom.mjs        reference DOM adapter (a live element -> a tree)
 lib/adapters/eyestruct.mjs  the EYES adapter (eyestruct spot + live session; one descriptor)
+lib/surface.mjs           the rows fold: a flat row list -> the ONE tree (N32)
+lib/presets/godot.mjs     the Godot kind -> role table (one mapping per toolkit)
+lib/mcp-stdio.mjs         the MCP stdio bridge over a running door (N33)
 lib/hosts/tui.mjs           the terminal host (the human lane with no pointer)
 lib/audit-runner.mjs      the audit runner over a wire (N31: exit 0/1/2)
 lib/selfcheck.mjs         the self-checks `gamestruct check` runs
@@ -50,8 +53,9 @@ scripts/ship-from-download.cjs  the phone publish lane (family-reusable)
 labs/battery.json         the committed self-check contract (gamestruct-battery@1)
 labs/playtest.mjs         the live play-test harness (a reference brain; drives a running door through all five primitives incl. see)
 labs/TASKS.md             session log (operational history)
+labs/synmergia-review.md  the first world's integration review + the absorb plan
 web/scripts/build-status.mjs  the family-status@1 emitter (writes web/public/status.json)
-SPEC.md                   the normative contract (spec revision v1.4, rules N1..N31; N22-N24 = the eyes, N25-N26 = the client transport, N27 = the embedded boundary, N28-N29 = the wire honesty, N30-N31 = the audit's name laws and runner)
+SPEC.md                   the normative contract (spec revision v1.5, rules N1..N33; N22-N24 = the eyes, N25-N26 = the client transport, N27 = the embedded boundary, N28-N29 = the wire honesty, N30-N31 = the audit's name laws and runner, N32 = the rows fold, N33 = MCP over stdio)
 DEPLOY.md                 the release runbook (the OIDC release ladder; the 0.9.0 bootstrap + phone lane as history)
 site.config.js            the site identity (see below)
 ```

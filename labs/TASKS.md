@@ -645,3 +645,30 @@ and the lock regenerated. 126 + 37 tests, 29 selfchecks.
 eyestruct side: issue dhaupin/eyestruct#121 (`spot --session`) and PR #122.
 The adapter's `captureSession` stays as the documented workaround until the PR
 ships; then it drops and both modes delegate to `spot`.
+
+## 2026-12-02e — the world stops carrying the contract (SPEC v1.5, N32/N33)
+
+Reviewed synmergia@f2470df (pin v1.5.1) end to end — `labs/synmergia-review.md`
+holds the findings with file:line evidence. The short version: the world built
+334 lines of hand-rolled HTTP, flattened its a11y tree into an action list the
+adapter had to re-invent a tree from, and owns a per-host MCP sidecar nobody had
+written. The first and third are the contract's job.
+
+Absorbed this round:
+
+- `lib/surface.mjs` + `lib/presets/godot.mjs` (N32): `rowsToTree` /
+  `buildSurface` fold a flat row list into the ONE tree. The handle survives
+  unchanged, the hierarchy comes from the path prefix of the handle, a kind maps
+  through a preset, `live: true` promotes to `status`. The synmergia adapter now
+  shares the preset table (one mapping per toolkit).
+- `lib/mcp-stdio.mjs` + `gamestruct mcp --door` (N33): a running door as an MCP
+  server on stdio. Every call delegates to the same handler over a fresh
+  snapshot; `events` is forwarded; a dead door is a named error.
+- `Bridge.act` settles a promise (and a rejection is a refusal); `toolCall` and
+  the HTTP `/act` await it. N8 refined: an explicit `actions: []` is a lawful
+  read-only node.
+
+Tests 146 + 37, selfcheck 31, packs 10/10. Issues filed on gamestruct for the
+remaining absorbs (bundle-embedded, the predicate vocabulary, approval as a
+refusal, a lawful data: URL for `see`); gamestruct#55 tracks the eyestruct
+session hand-off.

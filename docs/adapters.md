@@ -2,7 +2,7 @@
 permalink: adapters/
 layout: default
 title: Adapters
-description: The synmergia (world), vant (brain), webform, and dom reference adapters - how any surface exposes a door, and how a brain drives one.
+description: The synmergia (world), vant (brain), webform, and dom reference adapters, plus the rows fold - how any surface exposes a door, and how a brain drives one.
 nav_order: 6
 ---
 
@@ -216,6 +216,40 @@ contents (an unlabeled `<select>` is flagged by the a11y audit, not named
 The walk duck-types the element interface (`tagName`, `children`,
 `getAttribute`, `textContent`), so it runs against a real DOM in a browser and
 against a plain fixture in Node - zero dependencies, no jsdom.
+
+## the surface fold (rows -> tree)
+
+A native UI toolkit cannot hand over a gamestruct tree; it can hand over a flat
+list of what it exposes. That is what most accessibility APIs give a host
+cheaply - one row per element. `gamestruct/surface` folds that list into the
+ONE tree, so a world writes ONE function (its rows) and both lanes, the audit
+and the catalog fall out.
+
+```js
+import { buildSurface } from 'gamestruct/surface'
+import { GODOT_KINDS } from 'gamestruct/presets/godot'
+
+const bridge = buildSurface({
+  rows: () => a11y.snapshotRows(),          // [{ id, kind, name, value, disabled }]
+  act: (id, verb, value) => door.act(id, verb, value),
+  see: (opts) => door.see(opts),
+  roleMap: GODOT_KINDS,                     // a preset, or your own table
+  name: 'synmergia',
+})
+```
+
+A row is `{ id, role? | kind?, name? | action? | label?, value?,
+description? | detail?, actions?, disabled?, live?, parent? }`. The fold keeps
+the handle unchanged, takes the hierarchy from the path prefix of the handle
+(`ui:MainMenu/MenuButtons/Start` nests under two minted groups), maps a `kind`
+through the table (an unmapped kind is a button), derives an omitted `actions`
+from the role and honors an explicit array (including `[]`), and promotes a
+`live: true` row to `status`. SPEC **N32** is the law; the fold is the
+contract's job, not the world's.
+
+`rowsToNodes` returns the wire shape, `bridgeFromNodes` rebuilds a bridge from
+it, and `treeFromNodes` ingests a SPEC node list from a door that serves
+`nodes` directly. A world that already emits a tree never calls any of them.
 
 ## eyestruct - the eyes (a capture adapter)
 

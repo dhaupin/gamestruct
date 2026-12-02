@@ -6,6 +6,37 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### 2026-12-02 - the world stops carrying the contract (SPEC v1.5, N32/N33)
+
+Synmergia, the first world, built the lane the hard way: 334 lines of hand-rolled
+HTTP, a flat action list its adapter had to re-invent a tree from, and a per-host
+MCP sidecar nobody had written yet. Two of those are the contract's job.
+
+- **A surface can be described as rows (N32).** `lib/surface.mjs` folds a flat
+  row list into the ONE tree: the handle survives unchanged, the hierarchy comes
+  from the path prefix (`ui:MainMenu/MenuButtons/Start` nests under minted
+  groups), a `kind` maps through a preset (`lib/presets/godot.mjs` is the Godot
+  one), an omitted `actions` derives from the role, and `live: true` promotes a
+  row to `status`. `buildSurface({ rows, act, see, roleMap })` returns a wired
+  Bridge, so a world writes ONE function and both lanes, the audit and the
+  catalog fall out.
+- **MCP over stdio (N33).** `gamestruct mcp --door <url> [--map-nodes <module>]`
+  serves a running door as an MCP server on stdin/stdout: every call delegates
+  to the SAME handler, over a bridge rebuilt from the door's current snapshot;
+  `events` is forwarded (the door owns the ring); a dead door is a named error,
+  not a throw. No host writes a sidecar any more.
+- **`act` may be async.** A handler that returns a promise now settles before
+  the change event is recorded (and a rejection is a refusal), so a surface
+  backed by a remote door reports the door's real answer. `toolCall` awaits it,
+  and the HTTP binding awaits `/act` so the status is the SETTLED result.
+- **N8 refined.** An explicit `actions: []` is a lawful read-only node (a name
+  in a party list is described, not operable), and the tree honors it instead
+  of injecting the role's default verb.
+
+Tests: `tests/surface.test.mjs` (the fold, the parity, the async refusal),
+`tests/mcp-stdio.test.mjs` (a real loopback door, the CLI, a world door via
+`--map-nodes`), two self-checks, and the battery entries.
+
 ### 2026-12-02 - the a11y vocabulary and the honest wire (SPEC v1.4, N28/N29)
 
 Three gaps that all read the same way: a surface or a transport said less than

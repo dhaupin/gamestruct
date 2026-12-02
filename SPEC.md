@@ -29,6 +29,12 @@ Purely additive: a door that serves HTTP or MCP is unaffected.
 crosses a transport is data) and **N29** (capabilities travel in `observe`),
 and adds the audit's name laws as **N30**. Purely additive: a host that never
 serves a remote client is unaffected.
+**v1.5** takes the two jobs a world was doing by hand off its plate: **N32**
+(a surface may be described as a flat ROW list; the fold into the tree is the
+contract's job) and **N33** (the MCP transport over a running door adds no
+semantics). It also refines **N8**: an explicit empty `actions` array is a
+lawful read-only node. Purely additive: a host that already emits a tree, and
+a host that already serves MCP in-process, are unaffected.
 
 ---
 
@@ -210,9 +216,44 @@ explicit source (`aria-label`, `aria-labelledby`, `alt`, `title`, a
 `activate focus set_value select expand collapse scroll`
 
 - **N8** — an interactive node MUST declare at least one action (the default
-  for its role, if the door names none).
+  for its role, if the door names none). An EXPLICIT empty array is the one
+  lawful exception: it says the node is described but not operable (a name in
+  a read-only list), and `act` MUST refuse it (N2).
 - **N9** — a node's `actions` is the *complete* set it accepts; `act` with
   any other verb is refused.
+
+### 4.4 The surface fold (rows)
+
+A host does not have to emit a tree. Most native UI toolkits can cheaply
+enumerate a flat list of what they expose, so a host MAY describe its surface
+as ROWS:
+
+```
+{
+  id,                     // required: the stable handle, unchanged
+  role? | kind?,          // an explicit role, or the toolkit's kind
+  name? | action? | label?,
+  value?, description? | detail?, actions?,
+  disabled?, live?, parent?,
+  checked?, selected?, expanded?, min?, max?, level?, meta?
+}
+```
+
+- **N32 (a surface may be described as rows)** — a conforming fold MUST
+  preserve `id` unchanged (the handle law, N1); derive the parent from
+  `parent` when stated, else from the PATH PREFIX of `id` (`ns:a/b/c` ->
+  `ns:a/b` -> `ns:a`), else the root, minting a missing ancestor as a `group`
+  named by its last path segment; let an explicit `role` win over `kind`, map
+  a `kind` through the host's table, and treat an unmapped kind as a `button`;
+  derive an omitted `actions` from the role (N8) and honor an explicit array
+  verbatim, including `[]`; promote a `live: true` row whose role is not live
+  to `status` (N7); and skip a repeated handle (first wins) rather than refuse
+  the whole surface. The folded tree MUST be the tree the host would have
+  emitted directly, so the lanes, the audit and the catalog are unchanged.
+
+`lib/surface.mjs` is the reference fold (`rowsToTree`, `rowsToNodes`,
+`buildSurface`, `bridgeFromNodes`); `lib/presets/godot.mjs` is the reference
+Godot kind table. A host that already emits a tree never calls them.
 
 ## 5. The human lane (NORMATIVE output)
 
@@ -347,6 +388,23 @@ reference client (`DoorClient`) accepts an `embedded` facade and drives it
 exactly like a `bridge` or a `url`, so a brain never learns which transport it
 is on.
 
+### 7.4 MCP over stdio (a running door)
+
+An MCP client speaks JSON-RPC on stdin/stdout; a world's door speaks HTTP.
+The bridge between them is a transport, and it adds no semantics:
+
+- **N33 (the MCP transport adds no semantics)** — a stdio bridge MUST delegate
+  every call to the SAME MCP handler the in-process binding uses (N17/N18),
+  over a bridge rebuilt from the door's CURRENT snapshot; it MUST NOT serve a
+  stale tree. `initialize` MUST answer without the door; `events` MUST be
+  forwarded to the door (the door owns the ring, N4); a dead door or an
+  unknown method MUST answer a JSON-RPC error, never a throw and never a
+  silent success; a malformed line MUST answer `-32700` and the stream MUST
+  continue. Messages are newline-delimited JSON; logs MUST NOT go to stdout.
+
+`lib/mcp-stdio.mjs` is the reference (`createRemoteHandler`, `runStdio`), and
+`gamestruct mcp --door <url> [--map-nodes <module>]` is the CLI that runs it.
+
 ## 8. Posture (NORMATIVE)
 
 - **N19 (identity)** — a *seat* is one authenticated actor. A door MUST NOT
@@ -391,7 +449,10 @@ A door is **gamestruct-conformant** when it passes, at minimum:
   carry text across the boundary and publish, never return. The wire-honesty
   rules (N28–N29) bind a door that serves a remote client: `observe` carries
   `canSee`, and a remote `wait_for` predicate is data (an absent one is
-  refused, never matched).
+  refused, never matched). The surface fold (N32) binds a host that describes
+  its surface as rows instead of a tree: the folded tree MUST be the tree the
+  host would have emitted directly. The stdio transport (N33) binds the
+  reference CLI, not a door.
 
 `gamestruct check` runs the reference battery; `gamestruct doctor` prints both
 lanes' output for a demo surface and runs the a11y audit.
