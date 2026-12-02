@@ -36,7 +36,9 @@ const BASE = arg('url', 'https://synmergia.creadev.org').replace(/\/$/, '');
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const { chromium } = createRequire(DEPS + '/')('playwright');
 
-const browser = await chromium.launch({ args: ['--no-sandbox'] });
+// QC_CHROME points at a system chromium when the bundled one is absent.
+const browser = await chromium.launch({ args: ['--no-sandbox'],
+    ...(process.env.QC_CHROME ? { executablePath: process.env.QC_CHROME } : {}) });
 const ctx = await browser.newContext();
 const page = await ctx.newPage();
 const bad = [];

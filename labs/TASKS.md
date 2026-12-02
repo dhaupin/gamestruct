@@ -736,3 +736,13 @@ N35: the approval DECISION surface is the host's (the contract carries the
 refusal + event; the bridge invents no node for a decision it does not own).
 Also: a world-specific *computed* predicate (`hp_below`) stays door-side; over
 MCP a client polls `observe` and evaluates the core set itself.
+
+### 2026-12-02 (cont.) - session: the lane goes live, and the pixels disagree with the tree
+
+Synmergia shipped the in-page agent lane (`agent: true` in `web/config.js`, PR #199 -> staging -> promote #201 -> main). Verified on the deployed world, not a local pck.
+
+- **The lane answers.** `labs/qc-live-synmergia.mjs` against `synmergia.creadev.org`: `enabled: true`, `in_world: false`, scene `MainMenu`, one action, and `act` -> `{ok: true}` (the old honest refusal is gone). All six checks pass. The harness gained `QC_CHROME` so a system chromium can stand in when playwright's bundled one is absent.
+- **It plays.** Driving by label took the wire from `MainMenu` to the `Login` scene unaided; `set_value` works on a live text field (`{ok:true, verb:"set_value"}`, value read back, field focused).
+- **The eyes caught what the tree could not.** `eyestruct spot --session` (its PR #122) captured the same instant from a second process. The tree said "Sign in to your account / Create a new account"; the screen showed a dangling "Display Name (optional)" label, an unlabeled email field, and buttons reading "Create & Enter" / "Back to Login". Three defects, one comparison: dhaupin/synmergia#202. A structural audit cannot see this - the pixels are the missing witness.
+- **Wire findings, filed as follow-ups.** `observe` advertises no verbs per action (a client guesses `set_value` from `kind`), and an unknown verb folds into activation: `act(id, {verb:'nonsense'})` returns `{ok:true}` - the silent-success class N21 forbids. Not fixed here; it is a door design call.
+- Gates: `npm test` + `npm run check` green; the eyestruct suite (257) green on its PR head.
