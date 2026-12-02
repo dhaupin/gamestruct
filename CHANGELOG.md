@@ -29,6 +29,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   adapter reports the page eyestruct actually captured (`url`), not the
   endpoint it dialed.
 
+### Changed (2026-12-02)
+
+- **Agent time is a house rule.** `AGENTS.md` carries the maintainer policy near the top: stop when done, stop when stuck, spend budget on understanding, leave the trail. It is prose policy, not a battery check (railyard#125).
+
 ## [1.6.0] - 2026-12-02
 
 ### 2026-12-02 - round 8: a live surface can shrink, and the index is guarded

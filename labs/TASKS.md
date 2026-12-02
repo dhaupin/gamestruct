@@ -764,3 +764,8 @@ The two holes the live play-test found, closed at the source:
 - Receipts: `test_agent_wire_verbs` (14 assertions, 7 fail on the old wire) in
   DEFAULT_SET; `test_agent_driver` 41/41; gamestruct 213 + 37 with two new
   adapter tests.
+
+### 2026-12-02 - session: Agent time adopted
+
+- `AGENTS.md` carries the Agent time policy (railyard#125) near the top, before the layout. Prose policy, not a battery check.
+- Gates: `npm test` and `npm run check` green.
