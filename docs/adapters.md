@@ -241,7 +241,9 @@ const bridge = buildSurface({
 A row is `{ id, role? | kind?, name? | action? | label?, value?,
 description? | detail?, actions?, disabled?, live?, parent? }`. The fold keeps
 the handle unchanged, takes the hierarchy from the path prefix of the handle
-(`ui:MainMenu/MenuButtons/Start` nests under two minted groups), maps a `kind`
+(`ui:MainMenu/MenuButtons/Start` nests under two minted groups - unnamed and
+marked `meta.synthetic`, because the contract does not invent speech from an
+identifier), maps a `kind`
 through the table (an unmapped kind is a button), derives an omitted `actions`
 from the role and honors an explicit array (including `[]`), and promotes a
 `live: true` row to `status`. SPEC **N32** is the law; the fold is the

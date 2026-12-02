@@ -58,6 +58,9 @@ switch (verb) {
     case '--help':
     case '-h':
     default:
+        if (!['help', '--help', '-h'].includes(verb)) {
+            console.error('gamestruct: unknown command "' + verb + '" (try: gamestruct help)');
+        }
         printHelp();
         process.exit(verb === 'help' || verb === '--help' || verb === '-h' ? 0 : 1);
 }
@@ -99,8 +102,8 @@ exit: 0 clean, 1 audit failures, 2 unreachable or no surface
 `);
 }
 
-function printBundleHelp() {
-    console.error(`gamestruct bundle-embedded ${VERSION} — the browser IIFE of the embedded binding
+function printBundleHelp(log = console.log) {
+    log(`gamestruct bundle-embedded ${VERSION} — the browser IIFE of the embedded binding
 
 usage:
   gamestruct bundle-embedded --out <path> [--check] [--global <name>]
@@ -130,13 +133,13 @@ async function runBundleEmbedded(args) {
             return 0;
         } else {
             console.error('bundle-embedded: unknown argument ' + JSON.stringify(a));
-            printBundleHelp();
+            printBundleHelp(console.error);
             return 2;
         }
     }
     if (!opts.out) {
         console.error('bundle-embedded: pass --out <path>');
-        printBundleHelp();
+        printBundleHelp(console.error);
         return 2;
     }
     const { bundleEmbedded } = await import('../lib/bundle.mjs');
@@ -152,7 +155,13 @@ async function runBundleEmbedded(args) {
             console.error('bundle-embedded: FAIL ' + opts.out + ' is missing - run gamestruct bundle-embedded --out ' + opts.out);
             return 1;
         }
-        const have = readFileSync(opts.out, 'utf8');
+        let have;
+        try {
+            have = readFileSync(opts.out, 'utf8');
+        } catch (err) {
+            console.error('bundle-embedded: cannot read ' + opts.out + ': ' + err.message);
+            return 2;
+        }
         if (have !== text) {
             console.error('bundle-embedded: FAIL ' + opts.out + ' has drifted from this gamestruct - regenerate and commit it');
             return 1;
@@ -160,13 +169,18 @@ async function runBundleEmbedded(args) {
         console.log('bundle-embedded: in sync (' + text.length + ' bytes)');
         return 0;
     }
-    writeFileSync(opts.out, text);
+    try {
+        writeFileSync(opts.out, text);
+    } catch (err) {
+        console.error('bundle-embedded: cannot write ' + opts.out + ': ' + err.message);
+        return 2;
+    }
     console.log('bundle-embedded: wrote ' + opts.out + ' (' + text.length + ' bytes)');
     return 0;
 }
 
-function printMcpHelp() {
-    console.error(`gamestruct mcp ${VERSION} — serve a running door as MCP on stdio
+function printMcpHelp(log = console.log) {
+    log(`gamestruct mcp ${VERSION} — serve a running door as MCP on stdio
 
 usage:
   gamestruct mcp --door <url> [--map-nodes <module>] [--token <t>] [--name <n>]
@@ -210,14 +224,14 @@ async function runMcpCommand(args) {
             return 0;
         } else {
             console.error('mcp: unknown argument ' + JSON.stringify(a));
-            printMcpHelp();
+            printMcpHelp(console.error);
             return EXIT_UNREACHABLE;
         }
     }
 
     if (!opts.door) {
         console.error('mcp: pass --door <url>');
-        printMcpHelp();
+        printMcpHelp(console.error);
         return EXIT_UNREACHABLE;
     }
     if (waitForRaw !== null) {

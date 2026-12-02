@@ -1,5 +1,5 @@
 // tests/rules-v1_6.test.mjs — SPEC v1.6: the predicate vocabulary (N34), the
-// approval gate (N35), the bounded data-URL capture (N24) and the embedded
+// approval gate (N35), the bounded data-URL capture (N23) and the embedded
 // bundle builder (N27, the tool).
 //
 // Each rule ships with the test that fails without it.
@@ -70,7 +70,11 @@ test('N34: observe advertises the predicate vocabulary (N29 travels with it)', (
     for (const key of CORE_PREDICATES) assert.ok(snap.predicates.includes(key), 'missing ' + key);
     assert.ok(snap.predicates.includes('surface'), 'a shallow snapshot field is advertised');
     assert.ok(!snap.predicates.includes('predicates'), 'the advertisement does not advertise itself');
-    assert.deepEqual(predicateKeys({ surface: 'x', nodes: [] }).sort(), ['handle_absent', 'handle_present', 'nodes', 'role_present', 'surface', 'text_contains', 'value_equals', 'event', 'summary'].sort());
+    assert.deepEqual(
+        predicateKeys({ surface: 'x', nodes: [], frame: 2 }).sort(),
+        ['event', 'frame', 'handle_absent', 'handle_present', 'role_present', 'summary', 'surface', 'text_contains', 'value_equals'].sort(),
+    );
+    assert.ok(!predicateKeys({ nodes: [] }).includes('nodes'), 'a non-scalar field is not advertised');
 });
 
 test('N34: waitFor resolves on a change and on an event', async () => {
@@ -153,9 +157,9 @@ test('N35: a refusal does not record a change event', () => {
     assert.equal(after, before, 'a gated act is a refusal, not a change');
 });
 
-// ---- N24: a bounded data: URL capture ------------------------------------
+// ---- N23: a bounded data: URL capture ------------------------------------
 
-test('N24: a small image data URL is a lawful capture; the MCP tool carries it', async () => {
+test('N23: a small image data URL is a lawful capture; the MCP tool carries it', async () => {
     const b = new Bridge({ name: 'canvas', see: async () => ({ ok: true, url: PNG_1PX, mime: 'image/png', width: 1, height: 1 }) });
     const shot = await b.see({ label: 'canvas' });
     assert.equal(shot.ok, true);
@@ -169,7 +173,7 @@ test('N24: a small image data URL is a lawful capture; the MCP tool carries it',
     assert.equal(payload.url, PNG_1PX, 'the MCP see tool carries the data URL unchanged');
 });
 
-test('N24: a non-image or oversized data URL is refused by name', async () => {
+test('N23: a non-image or oversized data URL is refused by name', async () => {
     const html = new Bridge({ name: 'x', see: async () => ({ ok: true, url: 'data:text/html;base64,PGI+' }) });
     const r1 = await html.see();
     assert.equal(r1.ok, false);
@@ -181,7 +185,7 @@ test('N24: a non-image or oversized data URL is refused by name', async () => {
     assert.match(r2.reason, /ceiling/);
 });
 
-test('N24: a path descriptor is unchanged (a filesystem host is unaffected)', async () => {
+test('N23: a path descriptor is unchanged (a filesystem host is unaffected)', async () => {
     const b = new Bridge({ name: 'x', see: async () => ({ ok: true, path: '/tmp/frame.png', bytes: 12 }) });
     const res = await b.see();
     assert.equal(res.ok, true);

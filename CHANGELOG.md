@@ -6,6 +6,65 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### 2026-12-02 - the QC round: nine things the first pass got wrong
+
+A pass that only proves the happy path is a press release. This round tried to
+break every new surface; nine defects were real and are fixed here, each with
+a regression test in `tests/qc-edges.test.mjs`.
+
+- **The fold lost a real row whenever a child was listed before its parent**
+  (`rowsToTree` minted the ancestor on the fly and then skipped the real row
+  as a duplicate). It is now two-pass and order-independent: a real row always
+  wins over a minted placeholder.
+- **A parent cycle silently orphaned both rows** (unreachable from the root,
+  so `list()`/`render`/`audit` never saw them). The cycle's entry now attaches
+  to the root.
+- **The fold invented names**: an unnamed row took its raw id (`ui:start`) as
+  its accessible name, and a minted ancestor took its path segment
+  (`MenuButtons`); the audit called both clean. Unnamed is now unnamed (N6
+  flags it) and a minted ancestor carries `meta.synthetic`/`meta.segment`.
+- **A prototype key became a role**: `kind: 'constructor'` found
+  `Object.prototype.constructor` through the role map, and
+  `defaultAction('constructor')` returned `Object`. Both are own-property
+  lookups now.
+- **A `waitFor` predicate that threw crashed the process** (a throw inside the
+  `setTimeout` tick is uncaught) or rejected the wait. It is a named refusal
+  now. An ASYNC predicate was worse: a promise is truthy, so it resolved
+  `ok:true` before its own answer existed - a false success (N3). Promises are
+  awaited.
+- **An MCP notification got a reply.** `notifications/initialized` has no id;
+  answering it with `id: null` makes some clients see a stray response. A
+  notification is now silent (a malformed line is still `-32700`, a non-object
+  `-32600`).
+- **A world adapter that threw killed the stdio server**, and a door serving a
+  duplicate node crashed it (`Tree` refuses a duplicate handle). The mapper is
+  guarded and a node list now skips repeats (first wins), like the rows fold.
+- **`buildSurface` without `act` advertised phantom tools** (verbs with no
+  handler). A surface with no `act` is a read-only view now.
+- **`pending()` handed out the store**, a decision event carried no `summary`,
+  and the approval handler could rewrite the ring by mutating the detail it
+  was handed. Copies and the summary are fixed. A `javascript:` `see` url is
+  refused by name, and `bundle-embedded --out` to an unwritable path is a
+  clean exit 2 instead of a stack trace.
+
+Round 2 (consistency, usability, the whole lane):
+
+- **The MCP bridge dropped the door's own scalar fields**, so `observe`
+  through `gamestruct mcp` answered a different snapshot than the door's own
+  HTTP and a world predicate (`in_world`, `scene`) had nothing to match. The
+  door's scalars now travel with the rebuilt snapshot, and the advertisement
+  follows them.
+- **The syntax gate was a hardcoded file list** (`node --check a && ...`), so a
+  new module could ship unchecked. It is `scripts/check-syntax.mjs` now: 50
+  files, discovered, not listed.
+- **`--help` went to stderr and an unknown verb printed the help silently.**
+  Help goes to stdout with exit 0; an unknown verb names itself on stderr.
+- **The data-URL tests and the two refusals cited N24** (an event) where the
+  spec says N23 (no pixels on the wire). Renumbered everywhere.
+- A cross-lane parity test now drives a folded door over real HTTP and proves
+  the wire, the focus order and the tool catalog carry the SAME actionable
+  set - the house rule, guarded rather than assumed.
+
 ### 2026-12-02 - the last four gaps the first world hit (SPEC v1.6, N34/N35/N23)
 
 - **The predicate vocabulary (N34).** `lib/predicates.mjs` defines the keys a

@@ -190,6 +190,9 @@ world invented a language a brain could not discover.
   - `event` — an event of that `kind` (or `detail.event`) since the wait began;
   - `summary` — a field-match on `observe().summary`;
   - plus the shallow top-level field match N28 already allows.
+  The advertisement covers the core keys and the SCALAR top-level fields: a
+  non-scalar field (`nodes`, `meta`) is reference-compared, so it MUST NOT be
+  advertised as a predicate (a key that can never be true is a lie).
   A world MAY add its own top-level fields (they travel in `observe()` and in
   the advertised list). A key that is neither core nor a field of the snapshot
   MUST never match: the wait times out honestly (N3), never resolves falsely.
@@ -208,10 +211,14 @@ the shape.
   (N21: a refusal is a value, never a throw and never a silent success). The
   token is REQUIRED; without one the human cannot decide, so a missing token
   is itself a refusal. The decision MUST land on the ring as an `approval`
-  event carrying `{ token, decision:'approve'|'reject', by?, reason? }`, so
-  both lanes observe it and `wait_for({ event:'approval' })` resolves on it
-  (N34). PARKING MUST be a DIFFERENT event (`approval_parked`), so a client
-  waiting for the decision is not woken by the request that is still pending.
+  event carrying `{ token, decision:'approve'|'reject', by?, reason?,
+  summary? }`, so both lanes observe it and
+  `wait_for({ event:'approval' })` resolves on it (N34). PARKING MUST be a
+  DIFFERENT event (`approval_parked`), so a client waiting for the decision is
+  not woken by the request that is still pending. The DECISION SURFACE (the
+  dialog a human clicks) belongs to the host: the contract carries the refusal
+  and the event, so a host that shows its own gate stays conformant, and a
+  bridge never invents a node for a decision it does not own.
 
 `lib/approval.mjs` is the shape (`awaitingApproval`, `isAwaitingApproval`); the
 bridge parks an approval refusal automatically, exposes `pending()`, and
@@ -295,13 +302,21 @@ as ROWS:
 - **N32 (a surface may be described as rows)** — a conforming fold MUST
   preserve `id` unchanged (the handle law, N1); derive the parent from
   `parent` when stated, else from the PATH PREFIX of `id` (`ns:a/b/c` ->
-  `ns:a/b` -> `ns:a`), else the root, minting a missing ancestor as a `group`
-  named by its last path segment; let an explicit `role` win over `kind`, map
-  a `kind` through the host's table, and treat an unmapped kind as a `button`;
+  `ns:a/b` -> `ns:a`), else the root; let an explicit `role` win over `kind`,
+  map a `kind` through the host's table, and treat an unmapped kind as a
+  `button` while recording `meta.kindMapped: false` (a guess MUST be visible);
   derive an omitted `actions` from the role (N8) and honor an explicit array
   verbatim, including `[]`; promote a `live: true` row whose role is not live
   to `status` (N7); and skip a repeated handle (first wins) rather than refuse
-  the whole surface. The folded tree MUST be the tree the host would have
+  the whole surface. The fold MUST be order-independent: a real row always
+  wins over a placeholder minted for its handle, and a parent cycle MUST leave
+  every row reachable from the root (never silently orphaned). A missing
+  ancestor MUST be minted as an UNNAMED `group` carrying `meta.synthetic` and
+  `meta.segment`: the contract does not invent speech from an identifier. A
+  row with no `name`/`action`/`label` MUST stay unnamed (N6 flags it), never
+  fall back to its id. A fold built with no `act` is a READ-ONLY view: it MUST
+  NOT declare verbs it cannot perform (a catalog that lies is worse than a
+  catalog that is empty). The folded tree MUST be the tree the host would have
   emitted directly, so the lanes, the audit and the catalog are unchanged.
 
 `lib/surface.mjs` is the reference fold (`rowsToTree`, `rowsToNodes`,

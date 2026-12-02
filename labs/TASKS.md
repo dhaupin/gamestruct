@@ -688,3 +688,26 @@ session hand-off.
 
 Tests 146 + 15 + 37, selfcheck 35, packs 10/10. Next: the synmergia release
 note issue.
+
+## 2026-12-02g — QC round 1 (the adversarial pass)
+
+Nine real defects in the v1.5/v1.6 work, all fixed with regressions in
+`tests/qc-edges.test.mjs` (19 cases): the fold's order-dependence and cycle
+orphaaning, invented names, prototype-key roles, `waitFor` throws/async false
+success, MCP notifications, mapper/duplicate crashes, phantom tools without
+`act`, approval copies/summary/ring mutation, script `see` urls, and a bundle
+IO crash.
+
+Round 2 (consistency + usability + the whole lane): the MCP bridge now carries
+the door's own scalar fields through `observe` (a world predicate stays
+meaningful), the syntax gate is a glob (`scripts/check-syntax.mjs`, 50 files)
+instead of a hardcoded list, `--help` goes to stdout and an unknown verb names
+itself, the data-URL rule citations were renumbered from N24 to N23, and a
+cross-lane parity test drives a folded door over real HTTP (wire == focus order
+== tool catalog).
+
+Tests 182 + 37, selfcheck 35, packs 10/10. Known limitation, documented in
+N35: the approval DECISION surface is the host's (the contract carries the
+refusal + event; the bridge invents no node for a decision it does not own).
+Also: a world-specific *computed* predicate (`hp_below`) stays door-side; over
+MCP a client polls `observe` and evaluates the core set itself.

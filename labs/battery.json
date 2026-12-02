@@ -35,7 +35,7 @@
     "the mcp stdio handler serves a remote door (N33)",
     "the core predicate vocabulary resolves and advertises (N34)",
     "a gated act parks and an approval event resolves the wait (N35)",
-    "a bounded data: capture is lawful and an oversized one is refused (N24)",
+    "a bounded data: capture is lawful and an oversized one is refused (N23)",
     "the embedded bundle is deterministic and runs as a classic script (N27)"
   ]
 }
