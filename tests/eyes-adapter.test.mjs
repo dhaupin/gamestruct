@@ -179,3 +179,30 @@ test('eyes adapter: a surface with no adapter stays blind and lists no see tool'
     assert.match(res.reason, /no eyes/);
     assert.ok(!agent.toolCatalog(b).some((t) => t.name === 'see'));
 });
+
+test('eyes adapter: a see url is a url, never an argv flag or a local read', async () => {
+    // A bin that does not exist proves the refusal happens BEFORE the spawn:
+    // a bad url must not reach execFile at all.
+    const spot = eyestructSpot({ bin: 'gamestruct-no-such-bin-xyz' });
+    for (const url of ['--output=/etc/passwd', '-x', 'file:///etc/passwd', 'javascript:alert(1)', 'not a url']) {
+        const res = await spot({ url });
+        assert.equal(res.ok, false, url);
+        assert.match(res.reason, /must be http\(s\)/, 'refused by name, before the tool runs: ' + url);
+    }
+    const http = await spot({ url: 'http://127.0.0.1:8080/' });
+    assert.match(http.reason, /not on PATH/, 'a lawful url reaches the tool (which is missing here)');
+});
+
+test('eyes adapter: a caller cannot choose where the host writes', async () => {
+    const seen = [];
+    const see = createSeeAdapter({
+        cwd: '/tmp/eyes-own',
+        outDir: 'shots',
+        spot: async (o) => { seen.push(o); return { ok: true, file: 'x.png', bytes: 2048, width: 10, height: 10 }; },
+    });
+    await see({ url: 'http://ok.test/', cwd: '/etc', outDir: '../../etc', format: 'webp' });
+    assert.equal(seen[0].cwd, '/tmp/eyes-own', 'cwd is the adapter\'s');
+    assert.equal(seen[0].outDir, 'shots', 'outDir is the adapter\'s');
+    assert.equal(seen[0].format, 'png', 'the encoding is the adapter\'s');
+    assert.equal(seen[0].url, 'http://ok.test/', 'the caller still names the page');
+});

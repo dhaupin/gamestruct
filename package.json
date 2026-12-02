@@ -1,81 +1,81 @@
 {
-  "name": "gamestruct",
-  "version": "1.5.1",
-  "type": "module",
-  "description": "gamestruct - the game-agent lane bridge: one semantic tree that serves both a human's assistive technology and a machine agent. Four primitives (observe/act/wait_for/events), two lanes, one contract.",
-  "files": [
-    "bin/",
-    "lib/",
-    "packs/",
-    "SPEC.md",
-    "LICENSE"
-  ],
-  "exports": {
-    ".": "./lib/index.mjs",
-    "./roles": "./lib/roles.mjs",
-    "./tree": "./lib/tree.mjs",
-    "./bridge": "./lib/bridge.mjs",
-    "./events": "./lib/events.mjs",
-    "./human": "./lib/profiles/human.mjs",
-    "./agent": "./lib/profiles/agent.mjs",
-    "./http": "./lib/bindings/http.mjs",
-    "./mcp": "./lib/bindings/mcp.mjs",
-    "./embedded": "./lib/bindings/embedded.mjs",
-    "./adapters/synmergia": "./lib/adapters/synmergia.mjs",
-    "./adapters/vant": "./lib/adapters/vant.mjs",
-    "./adapters/webform": "./lib/adapters/webform.mjs",
-    "./adapters/dom": "./lib/adapters/dom.mjs",
-    "./hosts/tui": "./lib/hosts/tui.mjs",
-    "./packs": "./lib/packs.mjs",
-    "./audit": "./lib/audit-runner.mjs",
-    "./surface": "./lib/surface.mjs",
-    "./presets/godot": "./lib/presets/godot.mjs",
-    "./mcp-stdio": "./lib/mcp-stdio.mjs",
-    "./predicates": "./lib/predicates.mjs",
-    "./approval": "./lib/approval.mjs",
-    "./bundle": "./lib/bundle.mjs",
-    "./adapters/eyestruct": "./lib/adapters/eyestruct.mjs"
-  },
-  "bin": {
-    "gamestruct": "bin/gamestruct.mjs"
-  },
-  "scripts": {
-    "test": "node tests/version-truth.mjs && node --test tests/bridgeworks.test.mjs tests/packs.test.mjs tests/status.test.mjs tests/audit-runner.test.mjs tests/eyes-adapter.test.mjs tests/surface.test.mjs tests/mcp-stdio.test.mjs tests/rules-v1_6.test.mjs tests/qc-edges.test.mjs && node --test tests/release-verify.test.cjs tests/ship-from-download.test.cjs tests/docs-post-permalinks.test.mjs tests/npm-parity.test.mjs",
-    "check": "node scripts/check-syntax.mjs && node scripts/sync-site.mjs --check && node bin/gamestruct.mjs check && npm run packs && npm run lint:packs && npm run conform:packs",
-    "packs": "node scripts/run-packs.mjs",
-    "lint:packs": "packstruct lint packs --deep",
-    "conform:packs": "packstruct audit-conformance . --loader \"node lib/packs.mjs {packs}\"",
-    "sync": "node scripts/sync-site.mjs",
-    "sync:check": "node scripts/sync-site.mjs --check",
-    "doctor": "node bin/gamestruct.mjs doctor",
-    "playtest": "node labs/playtest.mjs",
-    "release:notes": "node scripts/release-notes.cjs",
-    "release:verify": "node scripts/verify-release.cjs",
-    "ship": "node scripts/ship-from-download.cjs",
-    "prepublishOnly": "npm test && npm run check"
-  },
-  "keywords": [
-    "accessibility",
-    "a11y",
-    "agents",
-    "mcp",
-    "aria",
-    "screen-reader",
-    "game",
-    "bridge",
-    "contract"
-  ],
-  "author": "dhaupin",
-  "license": "MIT",
-  "engines": {
-    "node": ">=18"
-  },
-  "devDependencies": {
-    "packstruct": "1.1.3"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/dhaupin/gamestruct.git"
-  },
-  "homepage": "https://gamestruct.creadev.org"
+    "name": "gamestruct",
+    "version": "1.6.0",
+    "type": "module",
+    "description": "gamestruct - the game-agent lane bridge: one semantic tree that serves both a human's assistive technology and a machine agent. Four primitives (observe/act/wait_for/events), two lanes, one contract.",
+    "files": [
+        "bin/",
+        "lib/",
+        "packs/",
+        "SPEC.md",
+        "LICENSE"
+    ],
+    "exports": {
+        ".": "./lib/index.mjs",
+        "./roles": "./lib/roles.mjs",
+        "./tree": "./lib/tree.mjs",
+        "./bridge": "./lib/bridge.mjs",
+        "./events": "./lib/events.mjs",
+        "./human": "./lib/profiles/human.mjs",
+        "./agent": "./lib/profiles/agent.mjs",
+        "./http": "./lib/bindings/http.mjs",
+        "./mcp": "./lib/bindings/mcp.mjs",
+        "./embedded": "./lib/bindings/embedded.mjs",
+        "./adapters/synmergia": "./lib/adapters/synmergia.mjs",
+        "./adapters/vant": "./lib/adapters/vant.mjs",
+        "./adapters/webform": "./lib/adapters/webform.mjs",
+        "./adapters/dom": "./lib/adapters/dom.mjs",
+        "./hosts/tui": "./lib/hosts/tui.mjs",
+        "./packs": "./lib/packs.mjs",
+        "./audit": "./lib/audit-runner.mjs",
+        "./surface": "./lib/surface.mjs",
+        "./presets/godot": "./lib/presets/godot.mjs",
+        "./mcp-stdio": "./lib/mcp-stdio.mjs",
+        "./predicates": "./lib/predicates.mjs",
+        "./approval": "./lib/approval.mjs",
+        "./bundle": "./lib/bundle.mjs",
+        "./adapters/eyestruct": "./lib/adapters/eyestruct.mjs"
+    },
+    "bin": {
+        "gamestruct": "bin/gamestruct.mjs"
+    },
+    "scripts": {
+        "test": "node tests/version-truth.mjs && node --test tests/bridgeworks.test.mjs tests/packs.test.mjs tests/status.test.mjs tests/audit-runner.test.mjs tests/eyes-adapter.test.mjs tests/surface.test.mjs tests/mcp-stdio.test.mjs tests/rules-v1_6.test.mjs tests/qc-edges.test.mjs && node --test tests/release-verify.test.cjs tests/ship-from-download.test.cjs tests/docs-post-permalinks.test.mjs tests/npm-parity.test.mjs",
+        "check": "node scripts/check-syntax.mjs && node scripts/sync-site.mjs --check && node bin/gamestruct.mjs check && npm run packs && npm run lint:packs && npm run conform:packs",
+        "packs": "node scripts/run-packs.mjs",
+        "lint:packs": "packstruct lint packs --deep",
+        "conform:packs": "packstruct audit-conformance . --loader \"node lib/packs.mjs {packs}\"",
+        "sync": "node scripts/sync-site.mjs",
+        "sync:check": "node scripts/sync-site.mjs --check",
+        "doctor": "node bin/gamestruct.mjs doctor",
+        "playtest": "node labs/playtest.mjs",
+        "release:notes": "node scripts/release-notes.cjs",
+        "release:verify": "node scripts/verify-release.cjs",
+        "ship": "node scripts/ship-from-download.cjs",
+        "prepublishOnly": "npm test && npm run check"
+    },
+    "keywords": [
+        "accessibility",
+        "a11y",
+        "agents",
+        "mcp",
+        "aria",
+        "screen-reader",
+        "game",
+        "bridge",
+        "contract"
+    ],
+    "author": "dhaupin",
+    "license": "MIT",
+    "engines": {
+        "node": ">=18"
+    },
+    "devDependencies": {
+        "packstruct": "1.1.3"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/dhaupin/gamestruct.git"
+    },
+    "homepage": "https://gamestruct.creadev.org"
 }

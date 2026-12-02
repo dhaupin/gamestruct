@@ -19,7 +19,7 @@
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { Bridge, ROLES, ACTIONS, VERSION, human, agent } from '../lib/index.mjs';
+import { Bridge, ROLES, ACTIONS, VERSION, CORE_PREDICATES, human, agent } from '../lib/index.mjs';
 import { createFacade } from '../lib/bindings/embedded.mjs';
 import { runAudit, EXIT_UNREACHABLE } from '../lib/audit-runner.mjs';
 import { DoorClient } from '../lib/adapters/vant.mjs';
@@ -44,6 +44,9 @@ switch (verb) {
         break;
     case 'bundle-embedded':
         process.exit(await runBundleEmbedded(argv.slice(1)));
+        break;
+    case 'predicates':
+        process.exit(runPredicates(argv.slice(1)));
         break;
     case 'tui':
         process.exit(await runTui());
@@ -74,6 +77,7 @@ usage:
   gamestruct doctor     build a demo surface, show both lanes + the audit
   gamestruct mcp        serve a running door as MCP on stdio (see: gamestruct mcp --help)
   gamestruct bundle-embedded  derive the browser IIFE of the embedded binding
+  gamestruct predicates print the wait_for vocabulary a door evaluates (N34)
   gamestruct tui        drive the demo surface from the terminal (a non-visual host)
   gamestruct version    print the version
   gamestruct help       this text
@@ -383,6 +387,23 @@ async function loadMapNodes(path) {
 // The terminal host: the human lane on a device without a pointer. Renders
 // the SAME tree the agent lane reads and drives it with keys. Interactive on
 // a TTY; on a pipe it prints one frame and exits (so CI can read it).
+/** The shared `wait_for` vocabulary (N34). A door may also match any shallow
+ *  top-level snapshot field, which no static list can know: say so. */
+function runPredicates(args) {
+    const json = args.includes('--json');
+    const extra = ['(any shallow top-level snapshot field, e.g. in_world)'];
+    if (json) {
+        console.log(JSON.stringify({ predicates: CORE_PREDICATES, extra: ['any shallow snapshot field'] }, null, 2));
+        return 0;
+    }
+    console.log('the wait_for vocabulary (SPEC N34) — every conforming door evaluates:');
+    for (const key of CORE_PREDICATES) console.log('  ' + key);
+    console.log('plus:');
+    for (const line of extra) console.log('  ' + line);
+    console.log('\nobserve() advertises the exact set a door supports (N29).');
+    return 0;
+}
+
 async function runTui() {
     const bridge = new Bridge({ name: 'demo' });
     bridge.tree.add(null, { id: 'ui:start', role: ROLES.BUTTON, name: 'Start game' });

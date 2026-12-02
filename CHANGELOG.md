@@ -6,6 +6,23 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-02
+
+### 2026-12-02 - the release: 1.6.0 (SPEC v1.7)
+
+- `gamestruct predicates [--json]` prints the `wait_for` vocabulary every
+  conforming door evaluates (N34), so an adopter writing a predicate does not
+  guess at a key name.
+- the eyes adapter refuses a `see` url that is not http(s) by name, BEFORE it
+  shells the capture tool: an agent-supplied url must never become an argv flag
+  (`--output=...`) or a local read (`file:`). The artifact destination (`cwd`,
+  `outDir`) and the encoding are the adapter's own, never a caller's - a
+  caller could otherwise choose where the host writes a file.
+- SPEC v1.7: the two bounding rules the QC rounds earned - N36 (the wire) and
+  N37 (the ring by size) - plus tightenings of N8, N13, N14, N24 and N27.
+- `docs/cli.md` documents `audit` and `predicates`; the 1.6.0 announcement
+  post is in `docs/discussions/`.
+
 ### 2026-12-02 - the QC round: nine things the first pass got wrong
 
 A pass that only proves the happy path is a press release. This round tried to
@@ -59,7 +76,7 @@ Round 7 (the eyes under real bytes, the ring under real size):
   bounds each entry: primitives survive, a long string is cut with a named
   marker (`…(900000 chars)`), nested values are summarized, and `_truncated` /
   `_length` say so. `observe()` remains the truth; the ring is the
-  notification (N24b).
+  notification (N37).
 - A `see` result now echoes the caller's `label` when the capture fn omits it,
   so the event is self-describing.
 
@@ -137,7 +154,7 @@ Round 3 (the wire, the tools, the tree, the embedded boundary):
   uncaught `URIError`. It is a bad query, not a crash.
 - **The wire had no ceilings.** A 2 MiB body was parsed and a `wait_for` of
   `1e12` ms would hold the loop for years. `MAX_BODY` (1 MiB -> 413) and
-  `MAX_WAIT_MS` (60 s -> 400) are refused by name now (N16b).
+  `MAX_WAIT_MS` (60 s -> 400) are refused by name now (N36).
 - **A circular act result hung the request**: the binding answered 200 with a
   body the host could not stringify. It is a named 500 now; the stdio bridge
   answers `-32603` instead of killing the session.

@@ -265,3 +265,18 @@ test('the CLI writes the bundle and --check catches drift', () => {
         fs.rmSync(dir, { recursive: true, force: true });
     }
 });
+
+test('the CLI prints the predicate vocabulary a door evaluates (N34)', () => {
+    const text = spawnSync(process.execPath, [BIN, 'predicates'], { encoding: 'utf8', timeout: 30000 });
+    assert.equal(text.status, 0, text.stderr);
+    for (const key of ['handle_present', 'handle_absent', 'text_contains', 'value_equals', 'role_present', 'event', 'summary']) {
+        assert.ok(text.stdout.includes(key), 'the text list names ' + key);
+    }
+    const json = spawnSync(process.execPath, [BIN, 'predicates', '--json'], { encoding: 'utf8', timeout: 30000 });
+    assert.equal(json.status, 0, json.stderr);
+    const parsed = JSON.parse(json.stdout);
+    assert.deepEqual(parsed.predicates, ['handle_present', 'handle_absent', 'text_contains', 'value_equals', 'role_present', 'event', 'summary']);
+    // The list must be the same one `observe` advertises, never a second copy.
+    const help = spawnSync(process.execPath, [BIN, 'help'], { encoding: 'utf8', timeout: 30000 });
+    assert.ok(help.stdout.includes('predicates'), 'help names the command');
+});

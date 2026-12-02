@@ -2,13 +2,13 @@
 permalink: cli/
 layout: default
 title: The CLI
-description: gamestruct check, doctor, and tui - the self-checks, the both-lanes demo, and the terminal host.
+description: gamestruct check, audit, doctor, mcp, predicates, and tui - the self-checks, the wire audit, the both-lanes demo, the MCP server, the wait vocabulary, and the terminal host.
 nav_order: 7
 ---
 
 # The CLI
 
-gamestruct ships one command with three useful verbs.
+gamestruct ships one command with the verbs below. `gamestruct help` prints the list.
 
 ## gamestruct doctor
 
@@ -49,6 +49,38 @@ npx gamestruct check
 
 Exit 0 when every check passes, 1 otherwise. It is wired into `npm run check`,
 so it runs on every `prepublishOnly`.
+
+## gamestruct audit
+
+Audits a **live** surface, not a demo: it walks the tree the door actually
+serves and reports what a screen-reader user would hit - a control with no
+accessible name, a focusable node that does nothing, a duplicate handle. This
+is the name laws (N30) and the audit runner (N31) over a wire.
+
+```bash
+gamestruct audit --door http://127.0.0.1:3789
+gamestruct audit --door http://127.0.0.1:3789 --json
+gamestruct audit --embedded ./dist/embedded.mjs
+```
+
+Exit `0` clean, `1` when the audit found problems, `2` when the door is
+unreachable or serves no surface. `--map-nodes <module>` folds a world door's
+own snapshot shape first; `--wait-for '<json>'` settles before auditing;
+`--allow-duplicate a,b` excuses one exact duplicate pair you have decided is
+lawful.
+
+## gamestruct predicates
+
+Prints the `wait_for` vocabulary every conforming door evaluates (N34):
+`handle_present`, `handle_absent`, `text_contains`, `value_equals`,
+`role_present`, `event`, `summary` - plus the note that a door may also match
+any shallow top-level snapshot field. `observe()` advertises the exact set a
+particular door supports (N29), so a client can check before it waits.
+
+```bash
+gamestruct predicates
+gamestruct predicates --json
+```
 
 ## gamestruct tui
 

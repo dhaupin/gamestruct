@@ -43,6 +43,20 @@ eyes without a filesystem. `gamestruct bundle-embedded` derives the
 classic-script IIFE the embedded binding needs (N27, the tool). Purely
 additive: a world that never gates a verb, and a surface that never captures,
 are unaffected.
+**v1.7** is the release the QC rounds produced. It adds two bounding rules
+that a wire-facing door needed all along: **N36** (the HTTP binding refuses a
+body over `MAX_BODY` and a `wait_for` over `MAX_WAIT_MS` by name, and never
+leaves an unserializable result for the host to throw on) and **N37** (a ring
+entry is bounded by SIZE, not only by count). It also tightens five existing
+rules where the implementation was wrong, not merely thin: **N8** (a node that
+declares no verbs is not focusable, so the tab order and the tool list are the
+same set), **N13** (a tool name is a stable INJECTIVE function of the handle,
+capped at MCP's 64 characters), **N14** (an ambiguous name is refused, never
+resolved to an arbitrary node), **N24** (a capture event carries a summary,
+never the pixels) and **N27** (an async act is refused at a synchronous
+boundary, and the facade evaluates the shared predicate vocabulary). A host
+whose handlers are synchronous, whose handles already slug distinctly, and
+whose nodes that declare no verbs were never tabbed to is unaffected.
 
 ---
 
@@ -148,7 +162,7 @@ canvas) MAY expose a fifth primitive:
   capture (mime, path, size, label), never the pixels: a `data:` payload can be
   2 MiB (N23) and the ring keeps 256 entries, so retaining payloads would cost
   half a gigabyte and re-serialize it on every `events` poll.
-- **N24b (the ring is bounded by SIZE, not only by count)** — a ring entry MUST
+- **N37 (the ring is bounded by SIZE, not only by count)** — a ring entry MUST
   be bounded (`RING_DETAIL_MAX`, 4096 characters of JSON). Over budget, an
   entry keeps its primitives, cuts a long string with a named marker
   (`…(<n> chars)`), summarizes nested values, and sets `_truncated: true` with
@@ -413,7 +427,7 @@ A binding is transport only; it never invents state.
 
 - **N16** — when a token is configured, every route except `/health` MUST be
   refused with `401` unless the request carries it. Fail closed.
-- **N16b (the wire is bounded)** — the HTTP binding MUST refuse a request body
+- **N36 (the wire is bounded)** — the HTTP binding MUST refuse a request body
   over its declared ceiling (`MAX_BODY`, 1 MiB) with `413`, and a `wait_for`
   over its declared ceiling (`MAX_WAIT_MS`, 60 s) with `400`, both by name: a
   wire client must not be able to pin a door's memory or its event loop. A
@@ -557,7 +571,9 @@ A door is **gamestruct-conformant** when it passes, at minimum:
   reference CLI, not a door. The predicate vocabulary (N34) and the approval
   gate (N35) are OPTIONAL to claim, but a door that evaluates predicates MUST
   evaluate the core keys, and a door that gates a verb MUST answer the N35
-  shape.
+  shape. The wire ceilings (N36) and the ring's size bound (N37) bind the
+  reference bindings and ring, not a host's own door: a host that ships its own
+  transport inherits them by copying, not by conformance.
 
 `gamestruct check` runs the reference battery; `gamestruct doctor` prints both
 lanes' output for a demo surface and runs the a11y audit.

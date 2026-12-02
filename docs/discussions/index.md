@@ -23,6 +23,7 @@ Source of truth (link-not-copy): https://github.com/dhaupin/crashtest/blob/main/
 
 | post | version | live |
 | --- | --- | --- |
+| [Announcing gamestruct v1.6.0](/gamestruct/discussions/announcing-v1.6.0/) | 1.6.0 | 2026-12-02 on npm |
 | [Announcing gamestruct v1.5.1](/gamestruct/discussions/announcing-v1.5.1/) | 1.5.1 | 2026-11-21 on npm |
 | [Announcing gamestruct v1.5.0](/gamestruct/discussions/announcing-v1.5.0/) | 1.5.0 | 2026-11-20 on npm |
 | [Announcing gamestruct v1.4.0](/gamestruct/discussions/announcing-v1.4.0/) | 1.4.0 | 2026-11-15 on npm |
