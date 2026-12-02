@@ -633,3 +633,15 @@ the adapter section. `tests/fixtures/eyes-frame.png` is a real 64x64 PNG; a
 
 Follow-up (Synmergia, tracked there): switch the door onto the adapter and
 delete its GDScript capture mirror.
+
+## 2026-12-02d — staging is a superset of main, and eyestruct gets the session ask
+
+`origin/main` merged into staging (309dd26): the v1.5.1 release merges and the
+npm group bump (#49) now ride the integration line, so the next promotion is a
+fast-forward. The only conflicts were `web/package.json` + its lock: resolved
+to the newest of each (prestruct 1.6.0, vite 8.4.0, react-router-dom 7.18.7)
+and the lock regenerated. 126 + 37 tests, 29 selfchecks.
+
+eyestruct side: issue dhaupin/eyestruct#121 (`spot --session`) and PR #122.
+The adapter's `captureSession` stays as the documented workaround until the PR
+ships; then it drops and both modes delegate to `spot`.
