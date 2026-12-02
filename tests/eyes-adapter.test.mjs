@@ -74,13 +74,13 @@ test('eyes adapter: session mode writes the live frame and names it like a spot'
             cwd: dir,
             viewport: '640x360',
             captureSession: async (session, o) => {
-                assert.equal(session, 'world');
+                assert.equal(session, 'http://127.0.0.1:9222/', 'a captureSession receives the endpoint too - one meaning');
                 assert.equal(o.viewport, '640x360');
                 return { png: FRAME, width: 640, height: 360, elementsMapped: 3 };
             },
         });
         const b = new Bridge({ name: 'session', see });
-        const res = await b.see({ session: 'world', url: 'http://127.0.0.1:6008/' });
+        const res = await b.see({ session: 'http://127.0.0.1:9222', url: 'http://127.0.0.1:6008/' });
         assert.equal(res.ok, true);
         assert.match(res.path, /^labs\/\.eyes-candidates\/spot-127\.0\.0\.1__session_\d+\.png$/);
         const abs = join(dir, res.path);
@@ -102,7 +102,7 @@ test('eyes adapter: a session that hands back a path is passed through', async (
         captureSession: async () => ({ path: '/frames/live-7.png', bytes: 2048, width: 320, height: 200, elements: 4 }),
     });
     const b = new Bridge({ name: 'session', see });
-    const res = await b.see({ session: 'world' });
+    const res = await b.see({ session: 'ws://127.0.0.1:9222/devtools/browser/abc' });
     assert.equal(res.ok, true);
     assert.equal(res.path, '/frames/live-7.png');
     assert.equal(res.bytes, 2048);
@@ -117,7 +117,7 @@ test('eyes adapter: a blank session frame fails loudly, and no file is written',
             captureSession: async () => ({ png: Buffer.from([1, 2, 3]) }),
         });
         const b = new Bridge({ name: 'blank', see });
-        const res = await b.see({ session: 'world' });
+        const res = await b.see({ session: 'http://127.0.0.1:9222/' });
         assert.equal(res.ok, false);
         assert.match(res.reason, /CAPTURE_TOO_SKELETAL/);
         assert.ok(!existsSync(join(dir, 'labs', '.eyes-candidates')), 'a refused frame leaves no artifact');
@@ -132,7 +132,7 @@ test('eyes adapter: an unbound capture refuses by name', async () => {
     const url = await b.see({ url: 'http://127.0.0.1:8080/' });
     assert.equal(url.ok, false);
     assert.match(url.reason, /no spot is bound/);
-    const session = await b.see({ session: 'world' });
+    const session = await b.see({ session: 'http://127.0.0.1:9222/' });
     assert.equal(session.ok, false);
     assert.match(session.reason, /no session capture is bound/);
     const neither = await b.see();
@@ -169,6 +169,93 @@ test('eyes adapter: the default spot drives the eyestruct CLI contract', async (
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }
+});
+
+test('eyes adapter: session mode delegates to `spot --session` (eyestruct 1.4.0, one implementation)', async () => {
+    const seen = [];
+    const see = createSeeAdapter({
+        viewport: '1280x800',
+        spot: async (o) => {
+            seen.push(o);
+            return {
+                file: 'labs/.eyes-candidates/spot-127.0.0.1__game_7.png',
+                bytes: 5120,
+                elementsMapped: 24,
+                exec: 'session',
+                session: true,
+                url: 'http://127.0.0.1:8138/index.html',
+                viewport: '1280x800',
+            };
+        },
+    });
+    const b = new Bridge({ name: 'live', see });
+    const res = await b.see({ session: 'http://127.0.0.1:9222', label: 'world' });
+    assert.equal(res.ok, true);
+    // URL normalization is the adapter's: an endpoint without a path is still
+    // the browser at that host.
+    assert.equal(seen[0].session, 'http://127.0.0.1:9222/');
+    assert.equal(res.path, 'labs/.eyes-candidates/spot-127.0.0.1__game_7.png');
+    assert.equal(res.bytes, 5120);
+    assert.equal(res.elements, 24);
+    assert.equal(res.width, 1280);
+    assert.equal(res.height, 800);
+    assert.equal(res.url, 'http://127.0.0.1:8138/index.html', 'the page eyestruct actually captured, not the endpoint');
+});
+
+test('eyes adapter: the default spot drives `spot --session` on the CLI', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gamestruct-session-'));
+    try {
+        const bin = join(dir, 'eyestruct');
+        writeFileSync(bin, '#!/bin/sh\nprintf \'%s\\n\' "$@" > "' + dir + '/args"\necho \'{"file":"labs/.eyes-candidates/spot-live_1.png","bytes":4096,"elementsMapped":9,"session":true,"url":"http://127.0.0.1:8138/","viewport":"900x600"}\'\n');
+        chmodSync(bin, 0o755);
+        const see = createSeeAdapter({ bin, cwd: dir, viewport: '900x600' });
+        const b = new Bridge({ name: 'cli-session', see });
+        const res = await b.see({ session: 'ws://127.0.0.1:9222/devtools/browser/abc', sessionTarget: '8138' });
+        assert.equal(res.ok, true);
+        assert.equal(res.width, 900);
+        assert.equal(res.elements, 9);
+        assert.equal(res.url, 'http://127.0.0.1:8138/');
+        const args = readFileSync(join(dir, 'args'), 'utf8').trim().split('\n');
+        assert.deepEqual(args, ['spot', '--session', 'ws://127.0.0.1:9222/devtools/browser/abc', '--json', '--session-target', '8138', '--viewport', '900x600']);
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test('eyes adapter: a session endpoint is an endpoint, never an argv flag or a local read', async () => {
+    const spot = eyestructSpot({ bin: 'gamestruct-no-such-bin-xyz' });
+    for (const session of ['--output=/etc/passwd', '-x', 'file:///etc/passwd', 'javascript:alert(1)', 'world']) {
+        const res = await spot({ session });
+        assert.equal(res.ok, false, session);
+        assert.match(res.reason, /must be a ws:\/\/ or http\(s\)/, 'refused by name, before the tool runs: ' + session);
+    }
+    // An empty session names nothing at all, so the refusal says so.
+    const empty = await spot({ session: '' });
+    assert.equal(empty.ok, false);
+    assert.match(empty.reason, /needs a url or a session/);
+    const ok = await spot({ session: 'ws://127.0.0.1:9222/devtools/browser/abc' });
+    assert.match(ok.reason, /not on PATH/, 'a lawful endpoint reaches the tool (which is missing here)');
+});
+
+test('eyes adapter: a host may bind the live page, so an agent sees without naming an endpoint', async () => {
+    const seen = [];
+    const see = createSeeAdapter({
+        session: 'http://127.0.0.1:9222',
+        spot: async (o) => {
+            seen.push(o);
+            return { file: 'labs/.eyes-candidates/spot-live_2.png', bytes: 2048, elementsMapped: 3, url: 'http://127.0.0.1:8138/' };
+        },
+    });
+    const b = new Bridge({ name: 'bound', see });
+    // The agent lane passes only what the tool schema allows (label/full), so
+    // the binding is what makes an agent's see a live capture.
+    const res = await agent.toolCall(b, 'see', { label: 'world' });
+    assert.equal(res.ok, true);
+    assert.equal(seen[0].session, 'http://127.0.0.1:9222/');
+    assert.equal(res.elements, 3);
+    // A caller may still point at another session explicitly.
+    await b.see({ session: 'http://127.0.0.1:9333/' });
+    assert.equal(seen[1].session, 'http://127.0.0.1:9333/');
 });
 
 test('eyes adapter: a surface with no adapter stays blind and lists no see tool', async () => {

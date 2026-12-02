@@ -267,25 +267,32 @@ import { createSeeAdapter } from 'gamestruct/adapters/eyestruct';
 
 const bridge = new Bridge({
     name: 'hud',
-    see: createSeeAdapter({
-        // URL mode: the default spot shells `eyestruct spot --json <url>`.
-        // Session mode: the live page's own pixels.
-        captureSession: async () => ({ png: await page.screenshot(), width: 1280, height: 800 }),
-    }),
+    // One implementation, two modes: both shell `eyestruct spot`.
+    // A host may bind its live page once, so an agent's see({ label }) is a
+    // live capture and the agent never names an endpoint.
+    see: createSeeAdapter({ session: 'http://127.0.0.1:9222' }),
 });
 
 await bridge.see({ url: 'http://127.0.0.1:8080/' }); // { ok, path, url, mime, bytes, width, height, elements }
-await bridge.see({ session: 'world' });
+await bridge.see({ session: 'ws://127.0.0.1:9222/devtools/browser/abc', sessionTarget: '8138' });
 ```
 
-- **URL mode** delegates to eyestruct's `spot` and normalizes its receipt
-  (`file`, `bytes`, `elementsMapped`, `exec`) to the `see` descriptor.
-- **Session mode** takes pixels from a live page (a canvas whose state is not
-  in its URL) and writes them under `labs/.eyes-candidates/` in eyestruct's own
-  naming shape, so the two lanes produce interchangeable frames.
+- **URL mode** delegates to `eyestruct spot --json <url>` and normalizes its
+  receipt (`file`, `bytes`, `elementsMapped`, `exec`, `viewport`) to the `see`
+  descriptor.
+- **Session mode** delegates to `eyestruct spot --session <endpoint> --json`
+  (eyestruct 1.4.0): it CONNECTS to a browser already showing the page, takes
+  the frame, removes its overlay and DISCONNECTS - the session is borrowed for
+  one frame, never closed. That is how a canvas whose state is not in its URL
+  (a running game) gets eyes. The endpoint is a DevTools websocket (`ws://`) or
+  a CDP url (`http://host:port`); `sessionTarget` picks a tab by URL substring.
+- **`captureSession`** stays as the override for a host that already holds its
+  own page handle; it receives the same normalized endpoint.
 - **Honest refusals**: no adapter is `this surface has no eyes` and no `see`
-  tool (N22); a missing eyestruct is a named reason, never a throw; a blank
+  tool (N22); a missing eyestruct is a named reason, never a throw; an endpoint
+  that is not `ws(s)://`/`http(s)://` is refused before the tool runs; a blank
   frame crosses as eyestruct's `CAPTURE_TOO_SKELETAL`.
 
-Zero dependencies: `spot` and `captureSession` are injected. The bootstrap for
-a runner without chrome is in the [CI guide](/ci/).
+Zero dependencies: `spot` and `captureSession` are injected, and the CLI is
+shelled, never imported. The bootstrap for a runner without chrome is in the
+[CI guide](/ci/).

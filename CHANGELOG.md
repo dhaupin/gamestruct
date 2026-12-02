@@ -6,6 +6,29 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### 2026-12-02 - the eyes can see a running page (eyestruct 1.4.0)
+
+- **session mode is one implementation, not a callback you must write.** `see`
+  shipped with two modes and only one of them worked out of the box: URL mode
+  shelled `eyestruct spot`, while session mode demanded a `captureSession` the
+  adopter had to author (the adapter carried the note "when eyestruct grows a
+  session verb (dhaupin/eyestruct#121)"). eyestruct 1.4.0 grew it -
+  `spot --session <ws-endpoint|cdp-url>` connects to a browser already showing
+  the page, captures, and disconnects without closing it - so
+  `gamestruct/adapters/eyestruct` now delegates session mode to the same
+  `spot`: one capture implementation, two modes. `captureSession` stays as the
+  override for a host holding its own page handle.
+- **a host may bind its live page once.** `createSeeAdapter({ session })` makes
+  every `see()` a live capture, so an agent's `see({ label })` sees the running
+  game without ever naming an endpoint: the agent asks to see, the host knows
+  where its browser is. The HTTP binding still forwards only `label`/`full`,
+  so a remote caller cannot point the eyes at another browser.
+- **an endpoint is an endpoint.** `session` is validated like the `url` is: a
+  value starting with `-` (an argv flag) or a non-browser scheme
+  (`file:`, `javascript:`) is refused by name before the tool runs, and the
+  adapter reports the page eyestruct actually captured (`url`), not the
+  endpoint it dialed.
+
 ## [1.6.0] - 2026-12-02
 
 ### 2026-12-02 - round 8: a live surface can shrink, and the index is guarded
