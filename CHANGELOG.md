@@ -21,6 +21,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   rule number is not contiguous, is not named by any test, or is missing from
   the conformance index. It found 22 rules with no citation; the tests that
   cover them now name them.
+- **the deployed Synmergia world was driven live.** `labs/qc-live-synmergia.mjs`
+  unlocks the gate, boots the wasm client, reads `window.SynmergiaAgent`, and
+  folds the real snapshot through the adapter: the tree, the a11y dump, the
+  tool catalog and the audit all agree on the live surface, and the door's
+  handles survive verbatim. The deployed driver is fail-closed, so `act`
+  answered `{ok:false, reason:"agent driver disabled"}` - the honest refusal
+  the spec asks for, on a production host.
 - **the embedded binding is proven in Godot, not assumed.** `labs/godot-probe/`
   is a real Godot 4.4.1 web export (wasm, no threads) and `labs/qc-godot.mjs`
   drives the shipped IIFE facade through Godot's actual `JavaScriptBridge` in

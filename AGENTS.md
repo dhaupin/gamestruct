@@ -61,7 +61,9 @@ labs/battery.json         the committed self-check contract (gamestruct-battery@
 labs/playtest.mjs         the live play-test harness
 labs/godot-probe/         a real Godot 4.4 web export of the embedded callbacks
 labs/qc-godot.mjs         the embedded facade driven through Godot's real
-                          JavaScriptBridge (needs Godot + playwright, out of tree) (a reference brain; drives a running door through all five primitives incl. see)
+                          JavaScriptBridge (needs Godot + playwright, out of tree)
+labs/qc-live-synmergia.mjs  the DEPLOYED world, driven live (SYN_KEY from the
+                          environment; never store the key in the repo) (a reference brain; drives a running door through all five primitives incl. see)
 labs/qc-*.mjs             the real-thing QC harnesses (Chromium a11y + browser lane,
                           the official MCP SDK over stdio, a load run). They need
                           playwright / @modelcontextprotocol/sdk in a scratch dir
