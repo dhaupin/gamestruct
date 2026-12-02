@@ -441,3 +441,67 @@ test('embedded: a non-object publish and a circular payload are refusals', async
     assert.equal(res.ok, false);
     assert.match(res.reason, /not JSON-serializable/);
 });
+
+// ---- round 4: the adapters (a page, a form, the reference world) ----------
+
+function fakeEl(tag, attrs = {}, children = [], text = '') {
+    return {
+        tagName: tag,
+        attributes: attrs,
+        children,
+        textContent: text,
+        getAttribute: (name) => (Object.prototype.hasOwnProperty.call(attrs, name) ? attrs[name] : null),
+    };
+}
+
+test('dom: an invalid role is ignored for operability (ARIA), a known one wins', async () => {
+    const { fromElement, roleFor } = await import('../lib/adapters/dom.mjs');
+    const bridge = fromElement(fakeEl('div', {}, [fakeEl('button', { role: 'foobar' }, [], 'Go')]));
+    const button = bridge.tree.list().find((n) => n.role === ROLES.BUTTON);
+    assert.ok(button, 'a button with a typo in its role is still a button');
+    assert.deepEqual(button.actions, [ACTIONS.ACTIVATE]);
+    assert.equal(roleFor(fakeEl('div', { role: 'banner' })), 'banner', 'an unknown role on a bare element is kept as structure');
+});
+
+test('dom: a hidden input is not a node, and a non-numeric value stays text', async () => {
+    const { fromElement } = await import('../lib/adapters/dom.mjs');
+    const bridge = fromElement(fakeEl('div', {}, [
+        fakeEl('input', { type: 'hidden', id: 'csrf', value: 't' }),
+        fakeEl('input', { type: 'range', id: 'vol', 'aria-valuenow': 'abc' }),
+    ]));
+    assert.equal(bridge.tree.get('dom:csrf'), null, 'assistive tech never sees a hidden input');
+    assert.equal(bridge.tree.get('dom:vol').value, 'abc', 'NaN would serialize to null');
+});
+
+test('dom: a wrapping label names its field', async () => {
+    const { fromElement } = await import('../lib/adapters/dom.mjs');
+    const input = fakeEl('input', { id: 'nm' });
+    const label = fakeEl('label', {}, [input], 'Your name');
+    input.closest = (sel) => (sel === 'label' ? label : null);
+    const bridge = fromElement(fakeEl('div', {}, [label]));
+    assert.equal(bridge.tree.get('dom:nm').name, 'Your name');
+    assert.equal(audit(bridge).problems.length, 0);
+});
+
+test('webform/preset: a prototype key is never a role', async () => {
+    const { buildBridge: buildForm } = await import('../lib/adapters/webform.mjs');
+    const { godotRole } = await import('../lib/presets/godot.mjs');
+    const bridge = buildForm({ surface: 'f', fields: [{ id: 'a', label: 'A', type: 'constructor' }], submit: { label: 'Go' } });
+    assert.equal(typeof bridge.tree.get('form:field:a').role, 'string');
+    assert.equal(bridge.tree.get('form:field:a').role, ROLES.TEXTBOX);
+    assert.equal(godotRole('constructor'), ROLES.BUTTON);
+});
+
+test('world adapter: no invented names, id 0 kept, a circular event survives', async () => {
+    const { buildBridge: buildWorld } = await import('../lib/adapters/synmergia.mjs');
+    const unnamed = buildWorld({ actions: [{ id: 'world:attack:1', kind: 'attack' }] });
+    assert.equal(unnamed.tree.get('world:attack:1').name, '');
+    assert.ok(audit(unnamed).problems.length > 0, 'the audit names the gap');
+
+    const zero = buildWorld({ actions: [{ id: 0, action: 'Zero', kind: 'button' }] });
+    assert.ok(zero.tree.get('0'), 'a numeric id 0 is a handle, not a falsy value to drop');
+
+    const circ = {};
+    circ.self = circ;
+    assert.doesNotThrow(() => buildWorld({ events: [{ event: 'boom', data: circ }] }));
+});

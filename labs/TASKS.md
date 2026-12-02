@@ -712,7 +712,11 @@ a malformed query escape; `MAX_BODY`/`MAX_WAIT_MS` ceilings; a circular result
 (500 / -32603, never a hang); `focusable` agreeing with `actions`; an async act
 over the embedded boundary (was `{}`); the facade's predicate vocabulary; an
 iterative `Tree.walk`; and `import.meta`/dynamic-import refusal in the bundle.
-Tests 193 + 37, selfcheck 35, packs 10/10. Known limitation, documented in
+Round 4 (the adapters): an invalid ARIA role adopted as-is, a hidden input as a
+textbox, a non-numeric aria value as NaN, a wrapping `<label>` ignored, a
+prototype key as a role (webform + the Godot preset), and the world adapter
+inventing names / dropping id `0` / crashing on a circular event.
+Tests 198 + 37, selfcheck 35, packs 10/10. Known limitation, documented in
 N35: the approval DECISION surface is the host's (the contract carries the
 refusal + event; the bridge invents no node for a decision it does not own).
 Also: a world-specific *computed* predicate (`hp_below`) stays door-side; over

@@ -47,6 +47,27 @@ a regression test in `tests/qc-edges.test.mjs`.
   refused by name, and `bundle-embedded --out` to an unwritable path is a
   clean exit 2 instead of a stack trace.
 
+Round 4 (the adapters: a page, a form, the reference world):
+
+- **The DOM adapter adopted an invalid ARIA role.** `role="foobar"` became the
+  node's role, so a `<button role="foobar">` lost its action (AT ignores an
+  invalid role). An unknown role now falls back to the element's own semantics
+  (a bare `<div role="banner">` keeps its structure).
+- **`<input type="hidden">` became a textbox.** A hidden field is never exposed
+  to assistive tech; it is not a node now.
+- **A non-numeric `aria-valuenow` became `NaN`**, which serializes to `null`
+  over the wire and silently erased the value. It stays text.
+- **A WRAPPING `<label>` gave its field no name** - the most common form
+  pattern there is. It is read through `closest('label')` now, and the audit is
+  clean on a page that was already accessible.
+- **A prototype key was a role in the form adapter and the Godot preset**
+  (`type: 'constructor'` / `kind: 'constructor'` found `Object`). Own-property
+  lookups now - the same defect class as the rows fold, in two more places.
+- **The world adapter invented names** (`a.action || handle`) and dropped an
+  action whose id was `0`. An unlabeled action stays unnamed (the audit flags
+  it), and `0` is a handle. A circular object in an event payload no longer
+  crashes the fold.
+
 Round 3 (the wire, the tools, the tree, the embedded boundary):
 
 - **A tool name was not injective.** `ui:a-b`, `ui:a b` and `ui:a/b` all became
