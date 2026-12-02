@@ -59,6 +59,34 @@ SPEC revision **v1.4** (additive). 12 new tests (101 pass), 4 new selfchecks
 to bite: reverting the N28/N29 predicates (or the N29 capability read, or a
 role from either set) turns its test red.
 
+### 2026-12-02 - the eyes get one implementation (issue #52)
+
+`see` was a primitive with no reference capture: every surface that wanted eyes
+invented its own. It now has one adapter, and the family's capture lane
+(eyestruct's `spot`) is the reference implementation (SPEC §3, the eyes).
+
+`gamestruct/adapters/eyestruct` exports `createSeeAdapter({ spot,
+captureSession })`, a `see(opts)` function for `new Bridge({ see })`:
+
+- **URL mode** shells `eyestruct spot --json <url>` (the `spot` is injectable;
+  the CLI is the default) and normalizes the receipt (`file`, `bytes`,
+  `elementsMapped`, `exec`) to the N22-N24 descriptor.
+- **Session mode** takes pixels from a live page - a canvas whose state is a
+  journey, not a URL - and writes them under `labs/.eyes-candidates/` in
+  eyestruct's own naming shape, so frames from either lane are interchangeable.
+- **Honest refusals**: no adapter means `this surface has no eyes` and no `see`
+  tool (N22); a missing eyestruct is `is not on PATH (npm i -D eyestruct), or
+  inject a spot`; a blank frame crosses as `CAPTURE_TOO_SKELETAL`.
+
+Zero dependencies: `spot` and `captureSession` are injected, so the package
+never imports eyestruct. The no-root chrome bootstrap (playwright-core + apt
+`--print-uris` + `dpkg -x` + `LD_LIBRARY_PATH`) and the offline bundle lane are
+written down in the new `docs/ci.md`, beside the audit gate.
+
+9 new tests (126 pass), 1 new selfcheck (29). A real 64x64 PNG fixture
+(`tests/fixtures/eyes-frame.png`) pins the session lane, and a 3-byte frame
+fails loudly as `CAPTURE_TOO_SKELETAL` - the same 1 KiB floor eyestruct keeps.
+
 ### 2026-12-02 - the audit grows teeth, and runs over a wire (issues #53, #54)
 
 The audit was a gate with three checks, and a HUD with eleven glyph toggles and

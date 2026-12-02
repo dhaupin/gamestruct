@@ -33,6 +33,7 @@ lib/adapters/synmergia.mjs  reference WORLD adapter
 lib/adapters/vant.mjs       reference BRAIN adapter
 lib/adapters/webform.mjs    reference NON-GAME adapter (a plain form; the generality receipt)
 lib/adapters/dom.mjs        reference DOM adapter (a live element -> a tree)
+lib/adapters/eyestruct.mjs  the EYES adapter (eyestruct spot + live session; one descriptor)
 lib/hosts/tui.mjs           the terminal host (the human lane with no pointer)
 lib/audit-runner.mjs      the audit runner over a wire (N31: exit 0/1/2)
 lib/selfcheck.mjs         the self-checks `gamestruct check` runs

@@ -31,6 +31,8 @@
     url: /adapters/
   - title: CLI
     url: /cli/
+  - title: CI
+    url: /ci/
   - title: Family status
     url: /status/
   - title: Search

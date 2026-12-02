@@ -610,3 +610,26 @@ open with its acceptance list intact.
 
 Gate: `npm test` 117 + 37 pass; `npm run check` 28 selfchecks, packs 7 rows,
 lint + conformance 10/10; status.json written. Guards mutation-checked.
+
+## 2026-12-02c — issue #52 (the eyes adapter)
+
+`lib/adapters/eyestruct.mjs` ships `createSeeAdapter({ spot, captureSession })`
+and `eyestructSpot()`: URL mode shells `eyestruct spot --json` and normalizes
+the receipt; session mode takes a live page's pixels, applies eyestruct's
+artifact naming (`labs/.eyes-candidates/spot-<host>__<slug>_<ts>.png`) and the
+same 1 KiB floor, then emits the N22-N24 descriptor. Zero dependencies - both
+collaborators are injected, so `eyestruct` is never imported.
+
+eyestruct 1.3.2's `spot` is URL-only, so the live-session lane supplies its own
+frame; if eyestruct grows a session verb, `captureSession` drops and the
+adapter delegates. That is written down in the SPEC reference paragraph, not
+hidden.
+
+`docs/ci.md` is new (nav row): the audit gate with no browser, the eyes with
+one, the offline bundle lane, and the no-root playwright-core + apt
+`--print-uris` + `dpkg -x` + `LD_LIBRARY_PATH` recipe. `docs/adapters.md` gains
+the adapter section. `tests/fixtures/eyes-frame.png` is a real 64x64 PNG; a
+3-byte frame fails loudly. Tests 126, selfcheck 29.
+
+Follow-up (Synmergia, tracked there): switch the door onto the adapter and
+delete its GDScript capture mirror.

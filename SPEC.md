@@ -135,6 +135,16 @@ canvas) MAY expose a fifth primitive:
   it. A world door whose snapshot predates the field may be given an explicit
   capability by its operator; absent either, the client assumes no eyes.
 
+**Reference implementation (the eyes).** The family's capture lane is
+**eyestruct** (`spot`, `eyestruct-adapter@1`): one process per look, a PNG plus
+an element map, candidate artifacts under `labs/.eyes-candidates/`. The
+reference adapter is `lib/adapters/eyestruct.mjs` (`createSeeAdapter`): URL mode
+delegates to `eyestruct spot --json`; a live session supplies its own frame (a
+canvas whose state is not in its URL) and the adapter owns the artifact name,
+the descriptor and the refusal. Both modes emit the same descriptor and the
+same artifact shape, so a frame is interchangeable between the two lanes. A
+surface that binds no adapter stays honestly blind (N22).
+
 ### 3.2 Predicates across a transport (v1.4)
 
 `wait_for` takes a predicate. In-process that may be a function; across a wire

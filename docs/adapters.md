@@ -216,3 +216,40 @@ contents (an unlabeled `<select>` is flagged by the a11y audit, not named
 The walk duck-types the element interface (`tagName`, `children`,
 `getAttribute`, `textContent`), so it runs against a real DOM in a browser and
 against a plain fixture in Node - zero dependencies, no jsdom.
+
+## eyestruct - the eyes (a capture adapter)
+
+`see` is optional (SPEC N22-N24): a surface with a renderer answers with a
+small descriptor and the frame stays on the host. The reference capture lane is
+[eyestruct](https://docs.creadev.org/eyestruct/), and
+`gamestruct/adapters/eyestruct` is the bridge between the two contracts - one
+implementation, two modes.
+
+```js
+import { Bridge } from 'gamestruct';
+import { createSeeAdapter } from 'gamestruct/adapters/eyestruct';
+
+const bridge = new Bridge({
+    name: 'hud',
+    see: createSeeAdapter({
+        // URL mode: the default spot shells `eyestruct spot --json <url>`.
+        // Session mode: the live page's own pixels.
+        captureSession: async () => ({ png: await page.screenshot(), width: 1280, height: 800 }),
+    }),
+});
+
+await bridge.see({ url: 'http://127.0.0.1:8080/' }); // { ok, path, url, mime, bytes, width, height, elements }
+await bridge.see({ session: 'world' });
+```
+
+- **URL mode** delegates to eyestruct's `spot` and normalizes its receipt
+  (`file`, `bytes`, `elementsMapped`, `exec`) to the `see` descriptor.
+- **Session mode** takes pixels from a live page (a canvas whose state is not
+  in its URL) and writes them under `labs/.eyes-candidates/` in eyestruct's own
+  naming shape, so the two lanes produce interchangeable frames.
+- **Honest refusals**: no adapter is `this surface has no eyes` and no `see`
+  tool (N22); a missing eyestruct is a named reason, never a throw; a blank
+  frame crosses as eyestruct's `CAPTURE_TOO_SKELETAL`.
+
+Zero dependencies: `spot` and `captureSession` are injected. The bootstrap for
+a runner without chrome is in the [CI guide](/ci/).
