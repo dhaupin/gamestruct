@@ -2,7 +2,7 @@
 permalink: discussions/announcing-v1.6.0/
 layout: default
 title: Announcing gamestruct v1.6.0
-description: gamestruct v1.6.0 - the agent lane becomes a first-class consumer (predicates, approvals, bounded eyes, an audit runner), after seven rounds of trying to break it. The file IS the announcement.
+description: gamestruct v1.6.0 - the agent lane becomes a first-class consumer (predicates, approvals, bounded eyes, an audit runner), after eight rounds of trying to break it. The file IS the announcement.
 version: 1.6.0
 ---
 
