@@ -672,3 +672,19 @@ Tests 146 + 37, selfcheck 31, packs 10/10. Issues filed on gamestruct for the
 remaining absorbs (bundle-embedded, the predicate vocabulary, approval as a
 refusal, a lawful data: URL for `see`); gamestruct#55 tracks the eyestruct
 session hand-off.
+
+## 2026-12-02f — the last four (SPEC v1.6, N34/N35/N23/N27)
+
+- N34 `lib/predicates.mjs`: the shared `wait_for` vocabulary + `observe()`
+  advertises it. The `event` key reads the ring from the wait's cursor.
+- N35 `lib/approval.mjs` + bridge: a gated act refuses with a token, parks
+  itself, `pending()` lists it, `approve`/`reject` emit `approval` (parking is
+  `approval_parked`, so a waiting client is not woken by the request).
+- N23: a bounded `data:` URL is a lawful `see` descriptor (2 MiB), so an
+  in-page canvas can have eyes; non-image/oversized is refused by name.
+- N27 tool: `gamestruct bundle-embedded --out <path> [--check]`, a
+  zero-dependency deterministic IIFE builder that refuses syntax it cannot
+  carry.
+
+Tests 146 + 15 + 37, selfcheck 35, packs 10/10. Next: the synmergia release
+note issue.

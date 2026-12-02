@@ -35,6 +35,14 @@ contract's job) and **N33** (the MCP transport over a running door adds no
 semantics). It also refines **N8**: an explicit empty `actions` array is a
 lawful read-only node. Purely additive: a host that already emits a tree, and
 a host that already serves MCP in-process, are unaffected.
+**v1.6** closes the gaps the first world hit: the shared predicate vocabulary
+**N34** (which keys a `wait_for` may carry, advertised in `observe`), the
+approval gate **N35** (a gated act refuses with a token; the decision is an
+event), and a bounded `data:` URL in **N23**, so a browser surface can have
+eyes without a filesystem. `gamestruct bundle-embedded` derives the
+classic-script IIFE the embedded binding needs (N27, the tool). Purely
+additive: a world that never gates a verb, and a surface that never captures,
+are unaffected.
 
 ---
 
@@ -130,7 +138,10 @@ canvas) MAY expose a fifth primitive:
 - **N23 (no pixels on the wire)** — `see` MUST return a locatable descriptor
   (at least a `path` or a `url`); the frame bytes stay on the host. The agent
   reads the file with its own vision. A capture that names neither is an
-  honest failure.
+  honest failure. A `data:image/<type>;base64,<payload>` URL IS a lawful
+  `url` (a browser surface has no filesystem), bounded at 2 MiB of encoded
+  text; a non-image or oversized data URL MUST be refused by name, never
+  truncated and never silently re-encoded.
 - **N24 (seeing is an event)** — a successful `see` MUST record an event on the
   ring, so the human lane's live region and the agent lane's cursor observe it
   rather than it being a silent side effect.
@@ -163,6 +174,48 @@ absent predicate as `{}` satisfies it at once -- the false success N3 forbids.
   predicate it cannot serialize; a door MUST refuse an absent or non-object
   predicate rather than match it. The empty object stays lawful and still
   cannot be satisfied by a refusal snapshot (N3).
+
+### 3.3 The predicate vocabulary (v1.6)
+
+N28 says a predicate that crosses is DATA; it never said WHICH data, so every
+world invented a language a brain could not discover.
+
+- **N34 (the predicate vocabulary)** — a door that evaluates predicates MUST
+  evaluate these keys over the snapshot it serves, and `observe()` MUST
+  advertise the set it supports (`predicates: string[]`, N29):
+  - `handle_present` / `handle_absent` — an exact stable handle;
+  - `text_contains` — a case-insensitive substring of a node's `name` or `value`;
+  - `value_equals` — `{ handle, value }`: the node's current value;
+  - `role_present` — any node with that role;
+  - `event` — an event of that `kind` (or `detail.event`) since the wait began;
+  - `summary` — a field-match on `observe().summary`;
+  - plus the shallow top-level field match N28 already allows.
+  A world MAY add its own top-level fields (they travel in `observe()` and in
+  the advertised list). A key that is neither core nor a field of the snapshot
+  MUST never match: the wait times out honestly (N3), never resolves falsely.
+
+`lib/predicates.mjs` is the reference (`evaluatePredicate`, `predicateKeys`,
+`CORE_PREDICATES`).
+
+### 3.4 The approval gate (v1.6)
+
+A consequential act (spend, trade, destroy, publish) should not run until a
+human signs off. The WORLD decides which verbs are gated; the contract carries
+the shape.
+
+- **N35 (approval is a refusal and an event)** — a gated act MUST refuse with
+  `{ ok:false, reason:'awaiting approval', approval:{ token, verb?, handle?, summary? } }`
+  (N21: a refusal is a value, never a throw and never a silent success). The
+  token is REQUIRED; without one the human cannot decide, so a missing token
+  is itself a refusal. The decision MUST land on the ring as an `approval`
+  event carrying `{ token, decision:'approve'|'reject', by?, reason? }`, so
+  both lanes observe it and `wait_for({ event:'approval' })` resolves on it
+  (N34). PARKING MUST be a DIFFERENT event (`approval_parked`), so a client
+  waiting for the decision is not woken by the request that is still pending.
+
+`lib/approval.mjs` is the shape (`awaitingApproval`, `isAwaitingApproval`); the
+bridge parks an approval refusal automatically, exposes `pending()`, and
+`approve`/`reject` emit the decision event.
 
 ## 4. Vocabulary (NORMATIVE)
 
@@ -380,7 +433,11 @@ the facade reads the side channel back in the SAME turn — no await, no race.
 half (three primitives returning JSON strings, plus `see` when the surface has
 eyes); `createFacade({ callbacks, read, clear })` is the client half (the
 four primitives returning parsed objects, `wait_for` by polling `observe`,
-and an honest blind `see`). `clear` is optional so a same-process host that
+and an honest blind `see`). `gamestruct bundle-embedded --out <path>
+[--check]` derives the classic-script IIFE a page needs (the client half only)
+with a version banner and a deterministic body, so a host's drift guard is a
+byte compare; it refuses module syntax it cannot carry rather than emitting a
+bundle that silently lost a binding. `clear` is optional so a same-process host that
 injects only `read` is unaffected, but a host behind a real boundary should
 always supply it. The side channel is INJECTED, never assumed — naming a
 host's global in the contract would bake one implementation into it. The
@@ -452,7 +509,10 @@ A door is **gamestruct-conformant** when it passes, at minimum:
   refused, never matched). The surface fold (N32) binds a host that describes
   its surface as rows instead of a tree: the folded tree MUST be the tree the
   host would have emitted directly. The stdio transport (N33) binds the
-  reference CLI, not a door.
+  reference CLI, not a door. The predicate vocabulary (N34) and the approval
+  gate (N35) are OPTIONAL to claim, but a door that evaluates predicates MUST
+  evaluate the core keys, and a door that gates a verb MUST answer the N35
+  shape.
 
 `gamestruct check` runs the reference battery; `gamestruct doctor` prints both
 lanes' output for a demo surface and runs the a11y audit.

@@ -18,6 +18,7 @@
 
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { Bridge, ROLES, ACTIONS, VERSION, human, agent } from '../lib/index.mjs';
 import { createFacade } from '../lib/bindings/embedded.mjs';
 import { runAudit, EXIT_UNREACHABLE } from '../lib/audit-runner.mjs';
@@ -40,6 +41,9 @@ switch (verb) {
         break;
     case 'mcp':
         process.exit(await runMcpCommand(argv.slice(1)));
+        break;
+    case 'bundle-embedded':
+        process.exit(await runBundleEmbedded(argv.slice(1)));
         break;
     case 'tui':
         process.exit(await runTui());
@@ -66,6 +70,7 @@ usage:
   gamestruct audit      audit a live surface (see: gamestruct audit --help)
   gamestruct doctor     build a demo surface, show both lanes + the audit
   gamestruct mcp        serve a running door as MCP on stdio (see: gamestruct mcp --help)
+  gamestruct bundle-embedded  derive the browser IIFE of the embedded binding
   gamestruct tui        drive the demo surface from the terminal (a non-visual host)
   gamestruct version    print the version
   gamestruct help       this text
@@ -92,6 +97,72 @@ options:
 
 exit: 0 clean, 1 audit failures, 2 unreachable or no surface
 `);
+}
+
+function printBundleHelp() {
+    console.error(`gamestruct bundle-embedded ${VERSION} — the browser IIFE of the embedded binding
+
+usage:
+  gamestruct bundle-embedded --out <path> [--check] [--global <name>]
+
+options:
+  --out <path>       where to write the bundle (required)
+  --check            compare, do not write; exit 1 when the file has drifted
+  --global <name>    the global the IIFE assigns (default: GamestructEmbedded)
+
+The output is deterministic, so a host's drift guard is a byte compare.
+exit: 0 ok / in sync, 1 drift or missing (--check), 2 usage or source error
+`);
+}
+
+async function runBundleEmbedded(args) {
+    const opts = {};
+    for (let i = 0; i < args.length; i++) {
+        const a = args[i];
+        if (a === '--out') {
+            opts.out = args[++i];
+        } else if (a === '--check') {
+            opts.check = true;
+        } else if (a === '--global') {
+            opts.globalName = args[++i];
+        } else if (a === '--help' || a === '-h') {
+            printBundleHelp();
+            return 0;
+        } else {
+            console.error('bundle-embedded: unknown argument ' + JSON.stringify(a));
+            printBundleHelp();
+            return 2;
+        }
+    }
+    if (!opts.out) {
+        console.error('bundle-embedded: pass --out <path>');
+        printBundleHelp();
+        return 2;
+    }
+    const { bundleEmbedded } = await import('../lib/bundle.mjs');
+    let text;
+    try {
+        text = bundleEmbedded({ globalName: opts.globalName });
+    } catch (err) {
+        console.error('bundle-embedded: ' + err.message);
+        return 2;
+    }
+    if (opts.check) {
+        if (!existsSync(opts.out)) {
+            console.error('bundle-embedded: FAIL ' + opts.out + ' is missing - run gamestruct bundle-embedded --out ' + opts.out);
+            return 1;
+        }
+        const have = readFileSync(opts.out, 'utf8');
+        if (have !== text) {
+            console.error('bundle-embedded: FAIL ' + opts.out + ' has drifted from this gamestruct - regenerate and commit it');
+            return 1;
+        }
+        console.log('bundle-embedded: in sync (' + text.length + ' bytes)');
+        return 0;
+    }
+    writeFileSync(opts.out, text);
+    console.log('bundle-embedded: wrote ' + opts.out + ' (' + text.length + ' bytes)');
+    return 0;
 }
 
 function printMcpHelp() {

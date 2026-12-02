@@ -101,9 +101,12 @@ re-see`. The frame stays on the host; the wire stays small.
 | `lib/surface.mjs` | the rows fold: a flat row list -> the ONE tree (SPEC N32) |
 | `lib/presets/godot.mjs` | the Godot kind -> role table (shared by every Godot world) |
 | `lib/mcp-stdio.mjs` | the MCP stdio bridge over a running door (SPEC N33) |
+| `lib/predicates.mjs` | the shared `wait_for` vocabulary (SPEC N34) |
+| `lib/approval.mjs` | the approval gate's refusal shape (SPEC N35) |
+| `lib/bundle.mjs` | the zero-dependency embedded IIFE builder (SPEC N27, the tool) |
 | `lib/hosts/tui.mjs` | the terminal host (the human lane with no pointer: render, key-driven focus, `run()`) |
 | `lib/packs.mjs` | the pack loader (packstruct@1): load + validate a pack tree, zero-dependency |
-| `bin/gamestruct.mjs` | the CLI: `check`, `audit`, `doctor`, `mcp`, and `tui` |
+| `bin/gamestruct.mjs` | the CLI: `check`, `audit`, `doctor`, `mcp`, `bundle-embedded`, and `tui` |
 | `packs/public/` | the shipped packs (the extension surface; `bridge-shapes` grades a door) |
 
 ## CLI
@@ -113,6 +116,7 @@ npx gamestruct doctor   # build a demo surface, print BOTH lanes + the a11y audi
 npx gamestruct check    # run the bridgeworks self-checks
 npx gamestruct tui      # drive the demo surface from the terminal (no pointer)
 npx gamestruct mcp --door http://127.0.0.1:3789   # serve a running door as MCP on stdio
+npx gamestruct bundle-embedded --out web/shared/gamestruct-embedded.js
 ```
 
 `doctor` is the truth battery: it does not claim a surface is accessible — it

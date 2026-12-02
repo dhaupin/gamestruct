@@ -79,6 +79,23 @@ settles on a field-match predicate before serving (a game that is still
 booting). The door must be reachable at startup: an unreachable door exits
 `2` with a named reason instead of serving a stream of errors.
 
+## gamestruct bundle-embedded
+
+Derives the classic-script IIFE a page needs for the embedded binding (the
+client half only), from the installed package. The output is deterministic, so
+a host's drift guard is a byte compare; `--check` exits 1 when the committed
+file has drifted.
+
+```bash
+gamestruct bundle-embedded --out web/shared/gamestruct-embedded.js
+gamestruct bundle-embedded --out web/shared/gamestruct-embedded.js --check
+```
+
+The IIFE assigns `GamestructEmbedded` (override with `--global`) and carries
+`createFacade`, `createDoor`, `PRIMITIVES` and the version. It refuses module
+syntax it cannot carry rather than emitting a bundle that silently lost a
+binding.
+
 ## version / help
 
 ```bash

@@ -6,6 +6,35 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### 2026-12-02 - the last four gaps the first world hit (SPEC v1.6, N34/N35/N23)
+
+- **The predicate vocabulary (N34).** `lib/predicates.mjs` defines the keys a
+  `wait_for` may carry (`handle_present`, `handle_absent`, `text_contains`,
+  `value_equals`, `role_present`, `event`, `summary`, plus the shallow
+  top-level field match N28 always allowed). `observe()` advertises the set in
+  `predicates`, so a client can see what a door knows; a key that is neither
+  core nor a snapshot field never matches, so a typo times out honestly (N3)
+  instead of resolving falsely. `Bridge.waitFor` evaluates the core set,
+  including `event` against the ring from the wait's own cursor.
+- **The approval gate (N35).** `lib/approval.mjs` carries the refusal shape
+  (`awaitingApproval({ token, verb, handle, summary })`); the bridge parks a
+  gated refusal automatically (`pending()`), and `approve`/`reject` land an
+  `approval` event both lanes read, so `wait_for({ event:'approval' })`
+  resolves on the decision. Parking is a DIFFERENT event (`approval_parked`),
+  so a waiting client is not woken by the request.
+- **A bounded `data:` capture (N23).** `see` now accepts a
+  `data:image/<type>;base64,<payload>` URL (a browser has no filesystem), at
+  most 2 MiB of encoded text; a non-image or oversized data URL is refused by
+  name, never truncated. An in-page canvas can have eyes.
+- **`gamestruct bundle-embedded --out <path> [--check]` (N27, the tool).**
+  `lib/bundle.mjs` derives the classic-script IIFE a page needs from the
+  installed package with no dependencies and no bundler: deterministic output,
+  a version banner, and an honest refusal for module syntax it cannot carry.
+  A host's drift guard becomes a byte compare.
+
+Tests: `tests/rules-v1_6.test.mjs` (the vocabulary, the gate, the data URL and
+the bundle in a VM), four self-checks, and the battery entries.
+
 ### 2026-12-02 - the world stops carrying the contract (SPEC v1.5, N32/N33)
 
 Synmergia, the first world, built the lane the hard way: 334 lines of hand-rolled

@@ -32,6 +32,10 @@
     "the audit runner grades a surface and refuses a missing one (N31)",
     "the eyes adapter normalizes a capture and refuses an unbound one (N22-N24)",
     "a row list folds into a path tree with unchanged handles (N32)",
-    "the mcp stdio handler serves a remote door (N33)"
+    "the mcp stdio handler serves a remote door (N33)",
+    "the core predicate vocabulary resolves and advertises (N34)",
+    "a gated act parks and an approval event resolves the wait (N35)",
+    "a bounded data: capture is lawful and an oversized one is refused (N24)",
+    "the embedded bundle is deterministic and runs as a classic script (N27)"
   ]
 }

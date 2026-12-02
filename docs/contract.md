@@ -36,7 +36,9 @@ bridge.canSee            // true
 await bridge.see()       // { ok: true, path: '/captures/frame.png', ... }
 ```
 
-That is SPEC rules N22-N24 (the eyes, v1.1).
+That is SPEC rules N22-N24 (the eyes, v1.1). A `data:image/...;base64,...`
+URL is a lawful descriptor too - a browser has no filesystem, so an in-page
+canvas can have eyes - bounded at 2 MiB (N23).
 
 ## Stable handles
 
@@ -48,6 +50,35 @@ lane and the agent lane alike.
 ```js
 import { mintHandle } from 'gamestruct'
 mintHandle('ui', 'start')   // 'ui:start'
+```
+
+## Predicates
+
+`wait_for` takes a field-match object. The core keys every door evaluates
+(N34): `handle_present`, `handle_absent`, `text_contains`, `value_equals`,
+`role_present`, `event`, `summary`, plus any shallow top-level field the
+snapshot carries (`in_world: true`). `observe()` advertises the set in
+`predicates`, so a client can see what the door knows instead of waiting out a
+typo.
+
+```js
+await bridge.waitFor({ handle_present: 'ui:start' })
+await bridge.waitFor({ value_equals: { handle: 'ui:volume', value: 75 } })
+await bridge.waitFor({ event: 'approval' })
+```
+
+## The approval gate
+
+A consequential act can refuse with a token instead of running (N35). The world
+decides which verbs are gated; the contract carries the shape.
+
+```js
+bridge.on('ui:trade', {
+  activate: () => awaitingApproval({ token: 'a1', handle: 'ui:trade', summary: 'Trade 3 iron?' }),
+})
+bridge.act('ui:trade')   // { ok:false, reason:'awaiting approval', approval:{ token:'a1', ... } }
+bridge.pending()         // [{ token:'a1', handle:'ui:trade', ... }]
+bridge.approve('a1', { by: 'cairn' })   // -> an `approval` event both lanes read
 ```
 
 ## The node shape
