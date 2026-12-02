@@ -23,6 +23,11 @@ page or process as its client, behind a language boundary (wasm, FFI, a native
 addon) that cannot marshal structured values. The boundary carries JSON text
 in and published JSON out, and the client facade is built on the client side.
 Purely additive: a door that serves HTTP or MCP is unaffected.
+**v1.4** completes the role vocabulary a live DOM already carries
+(`navigation main form table tablerow tablecell listbox option`, plus a node's
+`selected` state) and adds the wire-honesty rules **N28** (a predicate that
+crosses a transport is data) and **N29** (capabilities travel in `observe`).
+Purely additive: a host that never serves a remote client is unaffected.
 
 ---
 
@@ -122,6 +127,25 @@ canvas) MAY expose a fifth primitive:
 - **N24 (seeing is an event)** — a successful `see` MUST record an event on the
   ring, so the human lane's live region and the agent lane's cursor observe it
   rather than it being a silent side effect.
+- **N29 (capabilities travel)** — `observe` MUST report whether the surface
+  has eyes (`canSee: boolean`), and a remote client MUST NOT advertise a `see`
+  tool for a door that reports it has none. This is N22 extended across a
+  wire: a client cannot probe for an eye without capturing, so the door states
+  it. A world door whose snapshot predates the field may be given an explicit
+  capability by its operator; absent either, the client assumes no eyes.
+
+### 3.2 Predicates across a transport (v1.4)
+
+`wait_for` takes a predicate. In-process that may be a function; across a wire
+it cannot be. A function serializes to nothing, and a door that treats the
+absent predicate as `{}` satisfies it at once -- the false success N3 forbids.
+
+- **N28 (a predicate that crosses is data)** — a remote `wait_for` MUST carry
+  a serializable predicate (a shallow field-match object, or the empty object
+  meaning "wait until alive"). A client MUST refuse to send a function
+  predicate it cannot serialize; a door MUST refuse an absent or non-object
+  predicate rather than match it. The empty object stays lawful and still
+  cannot be satisfied by a refusal snapshot (N3).
 
 ## 4. Vocabulary (NORMATIVE)
 
@@ -137,6 +161,7 @@ canvas) MAY expose a fifth primitive:
   actions:     string[],   // sec 4.3; the verbs this node accepts
   disabled?:   boolean,
   checked?:    boolean,    // checkbox/radio/switch
+  selected?:   boolean,    // option/tab/listitem (ARIA selected state)
   expanded?:   boolean,    // disclosure
   min?:        number,     // slider/progressbar
   max?:        number,
@@ -153,11 +178,18 @@ ARIA-aligned. A door SHOULD use these; a door MAY add namespaced roles
 (`mygame:ammo`) and a client MUST tolerate unknown roles (treat as `group`).
 
 `group region list listitem menu menuitem dialog tablist tab tabpanel
-separator heading text image button link textbox checkbox radio slider
-switch combobox progressbar status log alert`
+separator heading text image navigation main form table tablerow tablecell
+listbox option button link textbox checkbox radio slider switch combobox
+progressbar status log alert`
+
+The structural roles (`navigation main form table tablerow tablecell listbox`)
+are the landmarks and containers a live DOM already carries; `option` is a
+select's choice, interactive and selectable. A container is named by an
+explicit source (`aria-label`, `aria-labelledby`, `alt`, `title`, a
+`label[for]`), never by its own text, which is its content.
 
 - **N6** — a node whose role is interactive (`button link textbox checkbox
-  radio slider switch combobox menuitem tab listitem`) MUST carry a
+  radio slider switch combobox menuitem tab listitem option`) MUST carry a
   non-empty accessible `name`.
 - **N7** — a live role (`status log alert`) MUST announce on change;
   `alert` is assertive, `status`/`log` polite.
@@ -180,7 +212,7 @@ switch combobox progressbar status log alert`
   surface, focus,
   focusOrder: string[],   // interactive, non-disabled, traversal order
   nodes: [ { id, role, name, value?, description?, disabled?, focusable,
-             actions, checked?, expanded?, live?, politeness? } ]
+             actions, checked?, selected?, expanded?, live?, politeness? } ]
 }
 ```
 
@@ -220,10 +252,10 @@ A binding is transport only; it never invents state.
 |-------|--------|---------|
 | `/observe` | GET | `observe()` |
 | `/act` | POST `{id,verb?,value?}` | `act(...)` |
-| `/wait_for` | POST `{predicate,timeoutMs}` | `waitFor(...)` |
+| `/wait_for` | POST `{predicate,timeoutMs}` | `waitFor(...)` (400 for an absent/non-object predicate, N28) |
 | `/events?since=N` | GET | `events(N)` |
 | `/see?label=&full=` | GET or POST | `see(...)` (404 when the surface is blind) |
-| `/health` | GET | liveness |
+| `/health` | GET | liveness + `canSee` (N29) |
 
 - **N16** — when a token is configured, every route except `/health` MUST be
   refused with `401` unless the request carries it. Fail closed.
@@ -327,7 +359,10 @@ A door is **gamestruct-conformant** when it passes, at minimum:
   bind the reference CLIENT, not a door; they are OPTIONAL for a door. The
   embedded binding (N27) is OPTIONAL and additive: a door that serves HTTP or
   MCP is conformant without it; a door that claims an embedded binding MUST
-  carry text across the boundary and publish, never return.
+  carry text across the boundary and publish, never return. The wire-honesty
+  rules (N28–N29) bind a door that serves a remote client: `observe` carries
+  `canSee`, and a remote `wait_for` predicate is data (an absent one is
+  refused, never matched).
 
 `gamestruct check` runs the reference battery; `gamestruct doctor` prints both
 lanes' output for a demo surface and runs the a11y audit.

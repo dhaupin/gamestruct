@@ -37,11 +37,12 @@ const BUNDLE = 'gamestruct-conformance.json';
 // The role vocabulary the SPEC treats as interactive (SPEC N6). Pinned here on
 // purpose: the pack must not import the library it grades, so this set MIRRORS
 // `lib/roles.mjs` INTERACTIVE_ROLES and its drift is caught by the pack's own
-// fixtures, never by reaching into lib/. (gamestruct's set adds `listitem` to
-// the classic ARIA interactives - a game world's actors are list items.)
+// fixtures, never by reaching into lib/. (gamestruct's set adds `listitem` and
+// `option` to the classic ARIA interactives - a game world's actors are list
+// items, and a select's choices are selectable nodes.)
 const INTERACTIVE_ROLES = new Set([
     'button', 'link', 'textbox', 'checkbox', 'radio', 'slider',
-    'switch', 'combobox', 'menuitem', 'tab', 'listitem',
+    'switch', 'combobox', 'menuitem', 'tab', 'listitem', 'option',
 ]);
 
 // The check ids this pack declares (SPEC section 7 census; the check

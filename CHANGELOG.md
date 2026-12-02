@@ -6,6 +6,54 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### 2026-12-02 - the a11y vocabulary and the honest wire (SPEC v1.4, N28/N29)
+
+Three gaps that all read the same way: a surface or a transport said less than
+it knew. Each fix is proven by a test that fails without it.
+
+- **The DOM adapter named roles that did not exist.** `lib/adapters/dom.mjs`
+  mapped `<nav>`, `<main>`, `<form>`, `<table>` and `<option>` to
+  `ROLES.NAVIGATION/MAIN/FORM/TABLE/OPTION`, but `lib/roles.mjs` defined none of
+  them, so those elements silently vanished from the tree - and every `<option>`
+  with them, meaning a real `<select>` reached both lanes with no choices. The
+  vocabulary now carries the landmarks and structure a live page already has
+  (`navigation main form table tablerow tablecell listbox option`), and a node
+  carries `selected`. An `option` is interactive (default verb `select`), so a
+  select's choices are in the human focus order and in the agent catalog; the
+  DOM adapter gives them their `value`/`selected` and keeps `<tr>`/`<td>`.
+- **A container was named by its contents.** `nameFor` fell back to
+  `textContent` for every element, so a `<select>` was named "Free Pro" and a
+  `<table>` by all its cells. Container roles now take only an explicit name
+  (`aria-label`, `aria-labelledby`, `alt`, `title`, `label[for]`); an unlabeled
+  `<select>` is therefore correctly flagged by `audit` (N6) instead of
+  masquerading as named. `_wire` now wires exactly the verbs a node declares.
+- **A remote `wait_for` matched everything.** `DoorClient.waitFor` posted a
+  function predicate, which serializes to nothing; the door read the absent
+  predicate as `{}` and resolved `ok:true` at once - a false success on the one
+  verb an agent uses to wait. A client now refuses a function predicate it
+  cannot serialize, and the HTTP `/wait_for` route refuses an absent/non-object
+  predicate with `400`. The empty object stays lawful ("wait until alive") and
+  a refusal snapshot still cannot satisfy it (N3). SPEC **N28**.
+- **A remote catalog advertised eyes the door lacked.** `DoorClient.catalog()`
+  hardcoded `canSee: true`, so every remote door listed a `see` tool even when
+  `/see` was a 404. `observe()` now reports `canSee` (and `/health` does too);
+  the client reads it, with an explicit `canSee` override for a world door
+  whose snapshot predates the field. SPEC **N29**.
+- **The Synmergia normalizer saw only the action bar.** `doorNodes` (the remote
+  `mapNodes` fold) built nodes from `actions[]` alone, so a brain over the wire
+  could not see health, target, party or log - while the local `buildBridge`
+  could. Both now call one `_populate`, so the two transports describe the same
+  world by construction; a parity test pins the node ids.
+- **`pursueOne` was blind on a world door.** The leisure move read `snap.nodes`
+  directly, so on a door that serves its own snapshot (no `nodes`) it always
+  answered "nothing to do here". It now folds through the same `mapNodes`
+  normalizer `catalog()` and `find()` use.
+
+SPEC revision **v1.4** (additive). 11 new tests (100 pass), 4 new selfchecks
+(26), `labs/battery.json` updated in the same commit. Each guard was checked
+to bite: reverting the N28/N29 predicates (or the N29 capability read) turns
+its test red.
+
 ### 2026-11-03 - the npm parity gate lands on current trunk
 
 The npm link surfaces already shipped here (docs header, docs nav, landing nav all

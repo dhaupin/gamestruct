@@ -469,6 +469,23 @@ test('vant adapter: DoorClient carries a principal on the remote wire (multi-age
     assert.deepEqual(calls[3].body, { id: 'ui:start' });
 });
 
+test('vant adapter: pursueOne folds a world door through mapNodes (not just snap.nodes)', async () => {
+    const sent = [];
+    const client = new DoorClient({
+        url: 'http://door.example',
+        mapNodes: doorNodes,
+        fetch: async (_url, init) => {
+            const body = init && init.body ? JSON.parse(init.body) : null;
+            if (body && body.id) sent.push(body);
+            return { ok: true, json: async () => (body && body.id ? { ok: true, id: body.id } : doorSnapshot()) };
+        },
+    });
+    const res = await pursueOne(client);
+    assert.equal(res.ok, true);
+    assert.equal(res.handle, 'world:wolf_1', 'the first actionable node on the world wire');
+    assert.deepEqual(sent[0], { id: 'world:wolf_1', verb: 'activate' });
+});
+
 test('vant adapter: pursueOne does exactly one act', async () => {
     const b = demo();
     let acts = 0;
@@ -524,6 +541,69 @@ test('vant adapter: a 408 honest timeout body is returned verbatim', async () =>
     assert.equal(res.reason, 'timeout');
 });
 
+test('bridge: observe advertises whether the surface has eyes (N29)', () => {
+    const b = demo();
+    assert.equal(b.observe().canSee, false);
+    b.onSee(() => ({ path: '/tmp/frame.png' }));
+    assert.equal(b.observe().canSee, true);
+});
+
+test('http binding: /health reports canSee and /wait_for refuses a missing predicate (N28/N29)', async () => {
+    const b = demo();
+    const handle = bindings.http.createHandler(b);
+    assert.equal((await handle({ method: 'GET', url: '/health' })).body.canSee, false);
+    b.onSee(() => ({ path: '/tmp/frame.png' }));
+    assert.equal((await handle({ method: 'GET', url: '/health' })).body.canSee, true);
+
+    // A dropped function predicate must not become "match everything".
+    const bad = await handle({ method: 'POST', url: '/wait_for', body: { timeoutMs: 10 } });
+    assert.equal(bad.status, 400);
+    assert.match(bad.body.reason, /requires a predicate/);
+    const notObject = await handle({ method: 'POST', url: '/wait_for', body: { predicate: 'focus', timeoutMs: 10 } });
+    assert.equal(notObject.status, 400);
+
+    // An EMPTY predicate is still lawful: "wait until the door is alive".
+    const empty = await handle({ method: 'POST', url: '/wait_for', body: { predicate: {}, timeoutMs: 10 } });
+    assert.equal(empty.status, 200);
+    const hit = await handle({ method: 'POST', url: '/wait_for', body: { predicate: { focus: 'root' }, timeoutMs: 10 } });
+    assert.equal(hit.status, 200);
+});
+
+test('vant adapter: a remote wait_for refuses a function predicate instead of matching everything (N28)', async () => {
+    let called = false;
+    const client = new DoorClient({
+        url: 'http://door.example',
+        fetch: async () => { called = true; return { ok: true, json: async () => ({ ok: true }) }; },
+    });
+    const res = await client.waitFor((snap) => snap.anything === true, 10);
+    assert.equal(res.ok, false);
+    assert.match(res.reason, /cannot evaluate a function predicate/);
+    assert.equal(called, false, 'nothing was sent to the door');
+});
+
+test('vant adapter: a remote wait_for carries an object predicate as data (N28)', async () => {
+    let body = null;
+    const client = new DoorClient({
+        url: 'http://door.example',
+        fetch: async (_url, init) => {
+            body = JSON.parse(init.body);
+            return { ok: true, json: async () => ({ ok: true, frame: 3 }) };
+        },
+    });
+    const res = await client.waitFor({ focus: 'ui:start' }, 10);
+    assert.equal(res.ok, true);
+    assert.deepEqual(body.predicate, { focus: 'ui:start' });
+});
+
+test('vant adapter: a remote catalog reads the door\'s advertised eyes (N29)', async () => {
+    const nodes = [{ id: 'ui:x', role: ROLES.BUTTON, name: 'X', actions: [ACTIONS.ACTIVATE], disabled: false }];
+    const fetchFor = (canSee) => async () => ({ ok: true, json: async () => ({ ok: true, canSee, nodes }) });
+    const blind = new DoorClient({ url: 'http://door.example', fetch: fetchFor(false) });
+    assert.ok(!(await blind.catalog()).tools.some((t) => t.name === 'see'), 'a blind door advertises no eye');
+    const sighted = new DoorClient({ url: 'http://door.example', fetch: fetchFor(true) });
+    assert.ok((await sighted.catalog()).tools.some((t) => t.name === 'see'), 'a sighted door advertises its eye');
+});
+
 test('agent lane: toolCatalog builds from a bare node list (the wire shape)', () => {
     // Over the wire there is no bridge object -- only observe().nodes. The
     // catalog must build from that snapshot, and a remote door carries eyes.
@@ -557,19 +637,22 @@ test('vant adapter: DoorClient.catalog over a remote door uses observe (not a de
         const cat = await client.catalog();
         assert.equal(cat.ok, true);
         assert.ok(cat.tools.some((t) => t._handle === 'ui:start'), 'catalog read the live tree');
-        assert.ok(cat.tools.some((t) => t.name === 'see'), 'a remote door advertises its eyes');
+        // This demo bridge never registered a capture, so observe() says
+        // canSee:false and the catalog must NOT advertise an eye it lacks (N29).
+        assert.ok(!cat.tools.some((t) => t.name === 'see'), 'a blind remote door advertises no see tool');
     } finally {
         await new Promise((r) => server.close(r));
     }
 });
 
-test('synmergia adapter: doorNodes folds the door wire shape into SPEC nodes', () => {
-    // The door serves a flat `actions[]` (a game snapshot), NOT a serialized
-    // tree. doorNodes is the ONE normalizer: it reuses the same role mapping +
-    // verb affordance the local bridge build uses, so a remote catalog and the
-    // live tree can never drift.
+test('synmergia adapter: doorNodes folds the WHOLE world, in parity with the local build', () => {
+    // The door serves its own snapshot (player / target / actions / party /
+    // events), NOT a serialized tree. doorNodes is the ONE normalizer, and it
+    // shares the SAME population path as buildBridge: a remote brain sees the
+    // player's health and the party, not just the action bar.
     const nodes = doorNodes(doorSnapshot());
-    assert.equal(nodes.length, 3);
+    const local = buildSynmergia(doorSnapshot()).tree.list();
+    assert.deepEqual(nodes.map((n) => n.id), local.map((n) => n.id), 'remote and local describe the same tree');
     const wolf = nodes.find((n) => n.id === 'world:wolf_1');
     assert.equal(wolf.role, ROLES.LISTITEM);
     assert.deepEqual(wolf.actions, [ACTIONS.ACTIVATE]);
@@ -577,9 +660,14 @@ test('synmergia adapter: doorNodes folds the door wire shape into SPEC nodes', (
     const field = nodes.find((n) => n.id.endsWith('UsernameField'));
     assert.equal(field.role, ROLES.TEXTBOX);
     assert.deepEqual(field.actions, [ACTIONS.SET_VALUE]);
-    // no actions -> an empty list, never a throw
-    assert.deepEqual(doorNodes({}), []);
+    // The world state a remote brain needs is present, not only the actions.
+    assert.equal(nodes.find((n) => n.id === 'world:player:hp').value, 80);
+    assert.equal(nodes.find((n) => n.id === 'world:target').value, 'Wolf');
+    assert.ok(nodes.some((n) => n.id === 'world:party:p2'));
+    // An absent snapshot is an empty list, never a throw; an empty snapshot
+    // yields exactly what the local build yields (the log region).
     assert.deepEqual(doorNodes(null), []);
+    assert.deepEqual(doorNodes({}).map((n) => n.id), buildSynmergia({}).tree.list().map((n) => n.id));
 });
 
 test('vant adapter: DoorClient.catalog over a REAL world door (actions wire) with mapNodes', async () => {
@@ -597,12 +685,17 @@ test('vant adapter: DoorClient.catalog over a REAL world door (actions wire) wit
     await new Promise((r) => server.listen(0, '127.0.0.1', r));
     const port = server.address().port;
     try {
-        const client = new DoorClient({ url: 'http://127.0.0.1:' + port, mapNodes: doorNodes });
+        // The world door's snapshot has no capability field, so the operator
+        // states its eyes explicitly (N29); the catalog then advertises `see`.
+        const client = new DoorClient({ url: 'http://127.0.0.1:' + port, mapNodes: doorNodes, canSee: true });
         const cat = await client.catalog();
         assert.equal(cat.ok, true);
         assert.ok(cat.tools.some((t) => t._handle === 'ui:MainMenu/MenuButtons/StartButton'), 'catalog read the live handle');
         assert.ok(cat.tools.some((t) => t._handle === 'ui:Login/Center/Panel/Form/UsernameField' && t._actions.includes(ACTIONS.SET_VALUE)), 'a settable control survives the wire');
         assert.ok(cat.tools.some((t) => t.name === 'see'), 'a door with eyes advertises the see tool');
+        // The same door, unstated: no capability field means no eye advertised.
+        const unstated = new DoorClient({ url: 'http://127.0.0.1:' + port, mapNodes: doorNodes });
+        assert.ok(!(await unstated.catalog()).tools.some((t) => t.name === 'see'), 'no capability, no eye');
         // Without mapNodes a bare world door honestly reports it served no nodes.
         const blind = new DoorClient({ url: 'http://127.0.0.1:' + port });
         const noMap = await blind.catalog();
@@ -743,6 +836,67 @@ test('dom adapter: act() routes through the door with the node handle', async ()
     const res = await b.act('dom:q', 'set_value', 'hello');
     assert.equal(res.ok, true);
     assert.deepEqual(sent, [['dom:q', 'set_value', 'hello']]);
+});
+
+test('dom adapter: a select exposes its options as selectable nodes (a11y + agent)', async () => {
+    const sent = [];
+    const form = el('form', { id: 'f', 'aria-label': 'Sign in' }, [
+        el('select', { id: 'plan', 'aria-label': 'Plan' }, [
+            el('option', { value: 'free', selected: '' }, [], 'Free'),
+            el('option', { value: 'pro' }, [], 'Pro'),
+        ]),
+    ]);
+    const b = fromElement(form, { act: (h, v, val) => { sent.push([h, v, val]); return { ok: true }; } });
+    const free = b.tree.list().find((n) => n.role === ROLES.OPTION && n.name === 'Free');
+    assert.ok(free, 'the option is in the tree');
+    assert.deepEqual(free.actions, [ACTIONS.SELECT]);
+    assert.equal(free.value, 'free');
+    assert.equal(free.selected, true);
+    assert.equal(b.tree.get('dom:plan').name, 'Plan');
+    // the option is actionable in BOTH lanes (the whole product)
+    assert.ok(human.render(b).focusOrder.includes(free.id), 'option is in the human focus order');
+    assert.ok(agent.toolCatalog(b).some((t) => t._handle === free.id), 'option has an agent tool');
+    await b.act(free.id, ACTIONS.SELECT);
+    assert.deepEqual(sent, [[free.id, 'select', undefined]]);
+    assert.equal(human.audit(b).ok, true);
+});
+
+test('dom adapter: a table keeps its structure and the landmarks survive', () => {
+    const page = el('main', { id: 'm', 'aria-label': 'Main' }, [
+        el('nav', { id: 'n', 'aria-label': 'Primary' }, [el('a', { id: 'home', href: '/' }, [], 'Home')]),
+        el('table', { id: 't', 'aria-label': 'Scores' }, [
+            el('tr', { id: 'r1' }, [el('td', { id: 'c1' }, [], 'Ada')]),
+        ]),
+    ]);
+    const b = fromElement(page);
+    assert.equal(b.tree.get('dom:m').role, ROLES.MAIN);
+    assert.equal(b.tree.get('dom:n').role, ROLES.NAVIGATION);
+    assert.equal(b.tree.get('dom:t').role, ROLES.TABLE);
+    assert.equal(b.tree.get('dom:r1').role, ROLES.TABLEROW);
+    assert.equal(b.tree.get('dom:c1').role, ROLES.TABLECELL);
+    // a container is named by its explicit source, never by its content
+    assert.equal(b.tree.get('dom:t').name, 'Scores');
+    assert.equal(b.tree.get('dom:r1').name, '');
+    assert.equal(b.tree.get('dom:c1').name, 'Ada');
+});
+
+test('dom adapter: a multi-select is a listbox, and an unlabeled select is unnamed', () => {
+    assert.equal(roleFor(el('select', { multiple: '' })), ROLES.LISTBOX);
+    const b = fromElement(el('div', { id: 'd' }, [
+        el('select', { id: 's' }, [el('option', {}, [], 'One')]),
+    ]));
+    assert.equal(b.tree.get('dom:s').role, ROLES.COMBOBOX);
+    // N6: the audit flags the unlabeled combobox instead of naming it "One".
+    assert.equal(b.tree.get('dom:s').name, '');
+    assert.equal(human.audit(b).ok, false);
+});
+
+test('human lane: selected state is described and dumped', () => {
+    const b = new Bridge({ name: 'pick' });
+    b.tree.add(null, { id: 'ui:a', role: ROLES.OPTION, name: 'Alpha', value: 'a', selected: true });
+    const rec = human.render(b).nodes.find((n) => n.id === 'ui:a');
+    assert.equal(rec.selected, true);
+    assert.match(human.a11yDump(b), /option "Alpha".*\(selected\)/);
 });
 
 // --- the human lane on a non-visual host: the terminal ---------------------

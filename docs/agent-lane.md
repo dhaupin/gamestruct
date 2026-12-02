@@ -53,6 +53,13 @@ await agent.toolCall(bridge, 'see', { label: 'boot' })
 
 The loop it closes: `observe -> act -> see -> read -> act -> re-see`.
 
+Over a wire the client cannot see the bridge object, so it reads the door's
+capability from `observe().canSee` (N29) - or from an explicit `canSee` on the
+`DoorClient` for a world door whose snapshot predates the field. A door that
+reports no eyes gets no `see` tool, so a brain never reaches for an eye that is
+not there (N22). The catalog itself is built from `observe().nodes`, the same
+snapshot the human lane renders.
+
 ## affordances(bridge)
 
 The flat "you can X, Y, Z" list a brain reads before choosing an act.

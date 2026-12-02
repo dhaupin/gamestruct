@@ -81,8 +81,10 @@ await pursueOne(client)
 
 A brain never learns whether the world is local or remote. `pursueOne` is the
 "leisure" move: pick an affordance and do it once - the lane used without a
-goal, never a second protocol. `see()` is the brain's sight: it returns a
-descriptor the brain reads with its own vision.
+goal, never a second protocol. It reads a world door through the same
+`mapNodes` normalizer `catalog()` and `find()` use, so it works on a door that
+serves its own snapshot. `see()` is the brain's sight: it returns a descriptor
+the brain reads with its own vision.
 
 Remote calls ride an **injectable transport** (SPEC N25): pass `fetch` to route
 every request through your own wall (SSRF/DNS-rebinding refusal, circuit
@@ -122,8 +124,16 @@ const client = new DoorClient({ url: 'http://127.0.0.1:3799', mapNodes: doorNode
 const cat = await client.catalog()   // tools built from the door's OWN handles
 ```
 
+`doorNodes` folds the **whole** snapshot through the same population path as
+the in-process `buildBridge`, so a remote brain sees the player's health, the
+target, the party and the log - not just the action bar. Remote and local
+cannot describe different worlds.
+
 Omit `mapNodes` and the client expects the door to serve `nodes` directly (the
-SPEC shape); a door that serves neither refuses honestly.
+SPEC shape); a door that serves neither refuses honestly. A world door's
+snapshot has no capability field, so state its eyes explicitly with
+`canSee: true` if it serves `/see`; otherwise the catalog advertises no eye
+(N29).
 
 ### The live play-test harness
 
@@ -190,7 +200,18 @@ const bridge = fromElement(document.querySelector('form#login'), {
 })
 // dom:user  textbox "Username" {set_value}
 // dom:go    button "Log in" {activate}
+// dom:plan  combobox "Plan" {set_value}
+//   dom:option[...]  option "Free" ="free" (selected) {select}
 ```
+
+The walk keeps the structure a screen reader needs: `<nav>`, `<main>` and
+`<form>` become landmarks, a `<table>` keeps its rows and cells, and every
+`<option>` is a selectable `option` node with its `value` and `selected` state
+- so the agent lane can pick a choice by name instead of guessing an index.
+A `<select multiple>` is a `listbox`. A container is named by `aria-label`,
+`aria-labelledby`, `alt`, `title` or a `label[for]`, never by the text of its
+contents (an unlabeled `<select>` is flagged by the a11y audit, not named
+"Free Pro").
 
 The walk duck-types the element interface (`tagName`, `children`,
 `getAttribute`, `textContent`), so it runs against a real DOM in a browser and

@@ -17,10 +17,10 @@ invents state.
 |-------|--------|---------|
 | `/observe` | GET | `observe()` |
 | `/act` | POST `{id,verb?,value?}` | `act(...)` |
-| `/wait_for` | POST `{predicate,timeoutMs}` | `waitFor(...)` |
+| `/wait_for` | POST `{predicate,timeoutMs}` | `waitFor(...)` (400 for an absent/non-object predicate) |
 | `/events?since=N` | GET | `events(N)` |
 | `/see?label=&full=` | GET or POST | `see(...)` (404 when the surface is blind) |
-| `/health` | GET | liveness |
+| `/health` | GET | liveness + `canSee` |
 
 ```js
 import { bindings } from 'gamestruct'
@@ -32,6 +32,13 @@ const handle = bindings.http.createHandler(bridge, { token: process.env.DOOR_TOK
 The handler is runtime-agnostic: wire it to `node:http`, a Worker, or a test
 harness. When a token is set, every route except `/health` fails closed with
 `401` unless the request carries `Authorization: Bearer <token>`.
+
+A `wait_for` predicate that crosses a wire is **data** (N28): a shallow
+field-match object, or `{}` for "wait until the door is alive". A function
+serializes to nothing, so a client refuses to send one and the door refuses an
+absent/non-object predicate with `400` - it never reads the hole as `{}` and
+resolves at once. `observe` and `/health` carry `canSee` (N29), so a remote
+client knows whether to advertise the eye.
 
 ## MCP (JSON-RPC 2.0)
 

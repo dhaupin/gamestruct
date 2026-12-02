@@ -21,12 +21,15 @@ import { human } from 'gamestruct'
 
 const r = human.render(bridge)
 r.focusOrder   // ['ui:start', 'ui:volume', 'ui:mute'] - the tab/switch walk
-r.nodes        // [{ id, role, name, value?, focusable, actions, live?, ... }]
+r.nodes        // [{ id, role, name, value?, focusable, actions, selected?, live?, ... }]
 ```
 
 A host maps this record onto its own AT API: ARIA on the web, AccessKit in
 Godot, `NSAccessibility` on macOS. The fields are the fields every platform
-already understands.
+already understands. `checked`, `selected` and `expanded` carry the widget
+state a screen reader announces ("checked", "selected", "expanded"); a select's
+options are `option` nodes with their `selected` state, in the focus order and
+in the agent catalog alike.
 
 ## a11yDump(bridge)
 

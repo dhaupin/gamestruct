@@ -527,3 +527,50 @@ order (promote, then tag within minutes) is the established flow.
 **Still open (follow-up).** `tests/version-truth.mjs` pins only 3 surfaces while
 claiming "every surface that names the CURRENT version". The post frontmatter
 `version:` and the discussions index row are hand-edited and unguarded.
+
+## 2026-12-02 - the a11y vocabulary and the honest wire (SPEC v1.4, N28/N29)
+
+**Why.** The DOM adapter named `ROLES.NAVIGATION/MAIN/FORM/TABLE/OPTION`, none
+of which existed, so those elements (and every `<option>`) silently vanished -
+a real `<select>` reached both lanes with no choices. Separately, two remote
+paths said less than they knew: a function predicate crossed the wire as
+nothing and the door matched everything, and the catalog hardcoded
+`canSee: true` so a blind door advertised an eye it did not have. And the
+Synmergia remote normalizer saw only `actions[]`, so a brain over the wire
+could not see health/target/party while the local lane could.
+
+**What landed.**
+- `lib/roles.mjs` - add `navigation main form table tablerow tablecell listbox
+  option`; `option` is interactive (default `select`).
+- `lib/tree.mjs` + `lib/profiles/human.mjs` - a node carries `selected`; the AT
+  record and `a11yDump` render it.
+- `lib/adapters/dom.mjs` - options become selectable nodes with value/selected;
+  `<tr>/<td>/<th>` keep table structure; `<select multiple>` is a listbox;
+  container roles take an explicit name only (never their text); `_wire` wires
+  exactly the declared verbs.
+- `lib/bridge.mjs` + `lib/bindings/http.mjs` - `observe()` and `/health`
+  report `canSee` (N29); `/wait_for` refuses an absent/non-object predicate
+  with 400 (N28).
+- `lib/adapters/vant.mjs` - a remote function predicate is refused client-side;
+  `catalog()` reads the door's `canSee` (or an explicit `canSee` option);
+  `pursueOne` folds a world door through `mapNodes` instead of reading
+  `snap.nodes` directly.
+- `lib/adapters/synmergia.mjs` - `buildBridge` and `doorNodes` share one
+  `_populate`, so remote and local describe the same world; both wire only the
+  declared verbs.
+- SPEC **v1.4** - N28, N29, the node `selected` field, the role list.
+- `packs/public/bridge-shapes/index.mjs` - mirror `option` in the pinned
+  INTERACTIVE_ROLES.
+
+**Gates.** `npm test` 99 + 37 / 0 fail. `npm run check` 26 selfchecks + packs
+5/5 + lint + conformance 10/10. `node web/scripts/build-status.mjs` -> selfcheck
+26 PASS. `labs/battery.json` updated in the same commit (4 new checks).
+
+**Not done on purpose.** No version bump and no discussion post: this is the
+feature work on `staging`, and a post must describe a RELEASED version. The
+release cut (package.json + README H1 + CHANGELOG section + post + index row)
+is a separate step.
+
+**Follow-up.** The pack's INTERACTIVE_ROLES is a hand-mirror of lib's; the
+comment says fixtures catch drift, but nothing asserts the two sets are equal.
+A small parity check would close the same class as the version-truth census.

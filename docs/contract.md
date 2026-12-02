@@ -59,6 +59,7 @@ mintHandle('ui', 'start')   // 'ui:start'
   name:        'Volume',        // the accessible name
   value:       50,              // current value
   actions:     ['set_value'],   // the verbs this node accepts
+  // selected?: boolean         // ARIA selected state (option/tab/listitem)
   min:         0,
   max:         100,
   parent:      'root',
@@ -67,8 +68,12 @@ mintHandle('ui', 'start')   // 'ui:start'
 ```
 
 Interactive roles (`button link textbox checkbox radio slider switch combobox
-menuitem tab listitem`) must carry a non-empty `name` and at least one action.
-Live roles (`status log alert`) announce on change.
+menuitem tab listitem option`) must carry a non-empty `name` and at least one
+action. Live roles (`status log alert`) announce on change. The structural
+roles a live page already carries - `navigation main form table tablerow
+tablecell listbox` - are part of the vocabulary too; a container is named by
+an explicit source (`aria-label`, `aria-labelledby`, `alt`, `title`, a
+`label[for]`), never by its own text.
 
 ## Honesty
 
