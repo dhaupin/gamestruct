@@ -746,3 +746,21 @@ Synmergia shipped the in-page agent lane (`agent: true` in `web/config.js`, PR #
 - **The eyes caught what the tree could not.** `eyestruct spot --session` (its PR #122) captured the same instant from a second process. The tree said "Sign in to your account / Create a new account"; the screen showed a dangling "Display Name (optional)" label, an unlabeled email field, and buttons reading "Create & Enter" / "Back to Login". Three defects, one comparison: dhaupin/synmergia#202. A structural audit cannot see this - the pixels are the missing witness.
 - **Wire findings, filed as follow-ups.** `observe` advertises no verbs per action (a client guesses `set_value` from `kind`), and an unknown verb folds into activation: `act(id, {verb:'nonsense'})` returns `{ok:true}` - the silent-success class N21 forbids. Not fixed here; it is a door design call.
 - Gates: `npm test` + `npm run check` green; the eyestruct suite (257) green on its PR head.
+
+### 2026-12-02 (cont.) - the wire declares its verbs, and refuses the rest
+
+The two holes the live play-test found, closed at the source:
+
+- **`observe` publishes `verbs`.** Every entry carries the exact set its handle
+  accepts: `["set_value"]` for a text field or a range, `["activate"]` for a
+  button, a toggle, a row or a world entity. A client no longer infers the verb
+  from the class name.
+- **`act` refuses a verb the handle cannot satisfy**, by name
+  (`unknown verb 'nonsense' on 'ui:...' (verbs: set_value)`). A bare `act(id)`
+  stays activation (the in-page client's shape). The silent-success class is
+  gone: `act(id, {verb:'nonsense'})` used to answer `{ok:true}`.
+- **The adapter reads the declaration** (N9): a door that publishes `verbs` is
+  believed; a door that predates the field keeps the role-derived fallback.
+- Receipts: `test_agent_wire_verbs` (14 assertions, 7 fail on the old wire) in
+  DEFAULT_SET; `test_agent_driver` 41/41; gamestruct 213 + 37 with two new
+  adapter tests.

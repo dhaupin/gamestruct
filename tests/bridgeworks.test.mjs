@@ -402,6 +402,32 @@ test('synmergia adapter: a settable control advertises set_value and forwards it
     assert.deepEqual(sent[0], ['act', { id: 'ui:Login/Center/Panel/Form/UsernameField', verb: 'set_value', value: 'Ada' }]);
 });
 
+test('synmergia adapter: a DECLARED verb set wins over the role guess (N9)', async () => {
+    const snap = doorSnapshot();
+    const row = snap.actions.find((a) => a.id === 'ui:Login/Center/Panel/Form/UsernameField');
+    // A door that publishes `verbs` is believed: the class-name guess never
+    // overrides a declaration, and a verb it does NOT declare is refused here,
+    // before the wire -- the bridge never sends what the node does not advertise.
+    row.verbs = [ACTIONS.SET_VALUE, ACTIONS.FOCUS];
+    const sent = [];
+    const b = buildSynmergia(snap, {
+        send: async (verb, args) => { sent.push([verb, args]); return { ok: true }; },
+    });
+    assert.deepEqual(b.tree.get(row.id).actions, [ACTIONS.SET_VALUE, ACTIONS.FOCUS]);
+    await b.act(row.id, ACTIONS.FOCUS);
+    assert.deepEqual(sent[0], ['act', { id: row.id }]);
+    const refused = await b.act(row.id, ACTIONS.ACTIVATE);
+    assert.equal(refused.ok, false);
+    assert.match(refused.reason, /does not accept/);
+    assert.equal(sent.length, 1);
+});
+
+test('synmergia adapter: a door WITHOUT verbs keeps the role-derived set', () => {
+    const b = buildSynmergia(doorSnapshot());
+    assert.deepEqual(b.tree.get('ui:Login/Center/Panel/Form/UsernameField').actions, [ACTIONS.SET_VALUE]);
+    assert.deepEqual(b.tree.get('ui:MainMenu/MenuButtons/StartButton').actions, [ACTIONS.ACTIVATE]);
+});
+
 test('synmergia adapter: a door event record becomes a readable line', () => {
     const b = buildSynmergia({ scene: 's' });
     const n = pushLog(b, [
