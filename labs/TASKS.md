@@ -571,6 +571,7 @@ feature work on `staging`, and a post must describe a RELEASED version. The
 release cut (package.json + README H1 + CHANGELOG section + post + index row)
 is a separate step.
 
-**Follow-up.** The pack's INTERACTIVE_ROLES is a hand-mirror of lib's; the
-comment says fixtures catch drift, but nothing asserts the two sets are equal.
-A small parity check would close the same class as the version-truth census.
+**Closed in this session.** The pack's INTERACTIVE_ROLES was a hand-mirror of
+lib's with nothing asserting the two sets were equal. The set is now exported
+and `tests/packs.test.mjs` compares it with `lib/roles.mjs` - the same drift
+class that dropped `option` from the tree.

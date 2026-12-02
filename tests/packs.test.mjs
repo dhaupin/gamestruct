@@ -99,6 +99,15 @@ test('packs: packsDir resolves the contract root (public/ child wins)', () => {
     assert.ok(packsDir(join(REPO_ROOT, 'packs', 'public')).endsWith(join('packs', 'public')));
 });
 
+test('packs: the pack role mirror equals lib/roles.mjs INTERACTIVE_ROLES (N6)', async () => {
+    // The pack pins its own copy so it never imports the library it grades.
+    // This test is the drift guard the comment promised: if a role is added to
+    // one set and not the other, the pack would silently stop grading it.
+    const pack = await import('../packs/public/bridge-shapes/index.mjs');
+    const { INTERACTIVE_ROLES } = await import('../lib/roles.mjs');
+    assert.deepEqual([...pack.INTERACTIVE_ROLES].sort(), [...INTERACTIVE_ROLES].sort());
+});
+
 test('packs: bridge-shapes bites — PASSED on clean, EXPLOITED on broken', async () => {
     const mod = await import(join(PACK_DIR, 'index.mjs'));
     const readTree = (root) => ({

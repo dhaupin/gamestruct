@@ -48,11 +48,16 @@ it knew. Each fix is proven by a test that fails without it.
   directly, so on a door that serves its own snapshot (no `nodes`) it always
   answered "nothing to do here". It now folds through the same `mapNodes`
   normalizer `catalog()` and `find()` use.
+- **The pack's role mirror could drift.** `packs/public/bridge-shapes` pins its
+  own `INTERACTIVE_ROLES` so it never imports the library it grades, but
+  nothing asserted the two sets were equal - the same silence that dropped
+  `option` from the tree. The set is exported and a test compares it with
+  `lib/roles.mjs`.
 
-SPEC revision **v1.4** (additive). 11 new tests (100 pass), 4 new selfchecks
+SPEC revision **v1.4** (additive). 12 new tests (101 pass), 4 new selfchecks
 (26), `labs/battery.json` updated in the same commit. Each guard was checked
-to bite: reverting the N28/N29 predicates (or the N29 capability read) turns
-its test red.
+to bite: reverting the N28/N29 predicates (or the N29 capability read, or a
+role from either set) turns its test red.
 
 ### 2026-11-03 - the npm parity gate lands on current trunk
 

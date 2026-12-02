@@ -40,7 +40,7 @@ const BUNDLE = 'gamestruct-conformance.json';
 // fixtures, never by reaching into lib/. (gamestruct's set adds `listitem` and
 // `option` to the classic ARIA interactives - a game world's actors are list
 // items, and a select's choices are selectable nodes.)
-const INTERACTIVE_ROLES = new Set([
+export const INTERACTIVE_ROLES = new Set([
     'button', 'link', 'textbox', 'checkbox', 'radio', 'slider',
     'switch', 'combobox', 'menuitem', 'tab', 'listitem', 'option',
 ]);
