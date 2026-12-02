@@ -716,7 +716,9 @@ Round 4 (the adapters): an invalid ARIA role adopted as-is, a hidden input as a
 textbox, a non-numeric aria value as NaN, a wrapping `<label>` ignored, a
 prototype key as a role (webform + the Godot preset), and the world adapter
 inventing names / dropping id `0` / crashing on a circular event.
-Tests 198 + 37, selfcheck 35, packs 10/10. Known limitation, documented in
+Round 5 (the client transport): DoorClient had no timeout (a hung door hung the
+brain) and a 200-with-no-body returned null. Both are named refusals now.
+Tests 200 + 37, selfcheck 35, packs 10/10. Known limitation, documented in
 N35: the approval DECISION surface is the host's (the contract carries the
 refusal + event; the bridge invents no node for a decision it does not own).
 Also: a world-specific *computed* predicate (`hp_below`) stays door-side; over

@@ -505,3 +505,40 @@ test('world adapter: no invented names, id 0 kept, a circular event survives', a
     circ.self = circ;
     assert.doesNotThrow(() => buildWorld({ events: [{ event: 'boom', data: circ }] }));
 });
+
+// ---- round 5: the client transport (a brain must not hang) ----------------
+
+test('client: a door that never answers is a timeout refusal, not a hang', async () => {
+    const http = await import('node:http');
+    const { DoorClient } = await import('../lib/adapters/vant.mjs');
+    const server = http.createServer(() => {});
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    try {
+        const client = new DoorClient({ url: 'http://127.0.0.1:' + server.address().port, timeoutMs: 150 });
+        const started = Date.now();
+        const res = await client.observe();
+        assert.equal(res.ok, false);
+        assert.match(res.reason, /within 150 ms/);
+        assert.ok(Date.now() - started < 3000, 'the client owns the budget, not the door');
+    } finally {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
+    }
+});
+
+test('client: a 200 with no JSON is a refusal, never null', async () => {
+    const http = await import('node:http');
+    const { DoorClient } = await import('../lib/adapters/vant.mjs');
+    const server = http.createServer((req, res) => { res.writeHead(200); res.end(); });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    try {
+        const client = new DoorClient({ url: 'http://127.0.0.1:' + server.address().port });
+        const res = await client.observe();
+        assert.equal(res.ok, false);
+        assert.match(res.reason, /no JSON/);
+        assert.equal(await client.find({ name: 'x' }), null, 'find is guarded too');
+    } finally {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
+    }
+});

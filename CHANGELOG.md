@@ -47,6 +47,15 @@ a regression test in `tests/qc-edges.test.mjs`.
   refused by name, and `bundle-embedded --out` to an unwritable path is a
   clean exit 2 instead of a stack trace.
 
+Round 5 (the client transport: a brain must not hang):
+
+- **`DoorClient` had no timeout.** A door that accepted the connection and
+  never answered hung `observe()` forever - fetch has no default budget. The
+  client owns one now (`timeoutMs`, default 30 s; a `wait_for` gets its own
+  budget that outlasts the door's ceiling) and refuses by name.
+- **A 200 with no JSON body returned `null`**, so a brain could dereference
+  null on a misconfigured door. It is a named refusal now.
+
 Round 4 (the adapters: a page, a form, the reference world):
 
 - **The DOM adapter adopted an invalid ARIA role.** `role="foobar"` became the
