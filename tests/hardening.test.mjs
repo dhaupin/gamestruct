@@ -19,7 +19,8 @@ import { runStdio, MAX_LINE } from '../lib/mcp-stdio.mjs';
 import { DoorClient, MAX_RESPONSE } from '../lib/adapters/vant.mjs';
 import { eyestructSpot } from '../lib/adapters/eyestruct.mjs';
 import { buildBridge } from '../lib/adapters/webform.mjs';
-import { a11yDump } from '../lib/profiles/human.mjs';
+import { buildBridge as buildSynmergia } from '../lib/adapters/synmergia.mjs';
+import { a11yDump, audit as humanAudit } from '../lib/profiles/human.mjs';
 import { fromElement } from '../lib/adapters/dom.mjs';
 import * as tui from '../lib/hosts/tui.mjs';
 import { ROLES, ACTIONS } from '../lib/roles.mjs';
@@ -348,4 +349,43 @@ test('N21: a form whose option slugs collide builds instead of throwing', () => 
     assert.equal(bridge.tree.has('form:field:pick:yes-2'), true);
     const dup = buildBridge({ fields: [{ id: 'a', label: 'A' }, { id: 'a', label: 'Duplicate' }] });
     assert.equal(dup.tree.get('form:field:a').name, 'A', 'the first field wins, the repeat is skipped');
+});
+
+test('N8: the reference world audits clean (a read-only party row is not a dead control)', () => {
+    // The audit used to flag every `listitem` that declares `actions: []`, so
+    // the live Synmergia party list produced two failures on a correct world.
+    const bridge = buildSynmergia({
+        ok: true, frame: 7, scene: 'World', in_world: true,
+        player: { id: 'p1', name: 'Aria', health: 80, max_health: 100, level: 7 },
+        party: { party_id: 'g', leader_id: 'p1', members: [{ id: 'p1', name: 'Aria' }, { id: 'p2', name: 'Bo' }] },
+        actions: [{ id: 'ui:HUD/Attack', kind: 'Button', action: 'Attack' }],
+        events: [{ event: 'hit', data: { dmg: 5 } }],
+    });
+    assert.deepEqual(humanAudit(bridge), { ok: true, problems: [] });
+    // The control half of the law still bites: a button with no verbs is dead.
+    const dead = new Bridge({ name: 'dead' });
+    dead.tree.add(null, { id: 'ui:dead', role: ROLES.BUTTON, name: 'Dead', actions: [] });
+    assert.equal(humanAudit(dead).ok, false);
+});
+
+test('N39: a headless surface answers a labeled perception tree, never a fake image', async () => {
+    const structure = {
+        ok: true, mode: 'structure', render: 'none', reason: 'no renderer on this surface',
+        world: [{ id: 'world:e9', action: 'Wolf' }], ui: [{ id: 'ui:attack', action: 'Attack' }],
+        world_total: 1, ui_total: 1,
+    };
+    const headless = new Bridge({ name: 'headless', see: async () => structure });
+    const shot = await headless.see({ label: 'probe' });
+    assert.equal(shot.ok, true);
+    assert.equal(shot.mode, 'structure');
+    assert.equal(shot.mime, undefined, 'a structure answer is not stamped as an image');
+    // The ring carries the summary, never the entries (N24/N37).
+    const event = headless.events(-1).events[0];
+    assert.deepEqual(event.detail, { id: 'surface:eyes', field: 'see', mode: 'structure', label: 'probe', world: 1, ui: 1 });
+    // A labeled tree with no entries names nothing: still an honest failure.
+    const empty = new Bridge({ name: 'empty', see: async () => ({ ok: true, mode: 'structure' }) });
+    assert.match((await empty.see()).reason, /must carry the handles/);
+    // And an unlabeled answer with no path/url keeps the old refusal.
+    const blind = new Bridge({ name: 'blind', see: async () => ({ ok: true, nodes: [] }) });
+    assert.match((await blind.see()).reason, /named no image/);
 });

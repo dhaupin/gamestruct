@@ -55,7 +55,7 @@ Every check is on by default:
 | check | what fails | why |
 |-------|------------|-----|
 | `missing-name` | an interactive node with no accessible name | a screen reader says "button" and nothing else |
-| `missing-action` | an interactive node that declares no action | it is in the focus order but cannot be operated |
+| `missing-action` | a control (`button`, `link`, `textbox`, ...) that declares no action | a dead control: the role promises operation and nothing answers. A read-only `listitem`/`option` is lawful (N8) and is not flagged |
 | `missing-alt` | an image with no alt text | a picture with no description is invisible |
 | `glyph-name` | a name of 1-2 characters (unless a two-letter word) or only punctuation/symbols | a glyph is not speech: `P`, `*`, `$` |
 | `placeholder-name` | a name the engine generated (`@Button@463/464`, `Button2`, `Label5`) | the engine named it, not the author |

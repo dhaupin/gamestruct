@@ -28,7 +28,11 @@ A surface that can render pixels MAY add a fifth, **optional** primitive:
 height? }`) - never the pixel bytes; the frame stays on the host and the agent
 reads the file itself. A surface with no renderer refuses `see` honestly
 (`{ ok: false, reason: 'this surface has no eyes' }`) and advertises no `see`
-tool. Register a capture function to give a bridge eyes:
+tool - unless its capture answers a LABELED perception tree instead
+(`{ ok: true, mode: 'structure', world: [...], ui: [...] }`, SPEC N39): a
+headless server has a world and a UI but no pixels, so it names the handles
+`act` accepts and says so. A client branches on `mode`. Register a capture
+function to give a bridge eyes:
 
 ```js
 bridge.onSee(async () => ({ path: '/captures/frame.png', width: 1280, height: 720 }))

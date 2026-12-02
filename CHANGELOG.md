@@ -88,6 +88,26 @@ records the contract side (N38, plus seven tightened rules).
   names to the terminal raw, so an escape sequence in a name cleared the
   screen. Ids are `CSS.escape`d and control characters never reach a frame.
 
+### 2026-12-02 - the second pass: a lawful row is not a dead control, and a blind world can still perceive
+
+- **the audit failed a correct world.** `listitem` was in the interactive set,
+  so every read-only list row was reported as "declares no action" - the live
+  Synmergia party list produced two failures on a world that is right, and N8
+  (SPEC v1.5) explicitly calls an empty `actions` array lawful. The check now
+  applies to CONTROLS only (`button link textbox checkbox radio slider switch
+  combobox menuitem tab`), which is the dead-control case it exists for;
+  `CONTROL_ROLES` and `isControlRole` are exported so a host can ask.
+- **a headless world's eyes were thrown away.** The Synmergia door answers
+  `see` with a labeled perception tree when there is no renderer
+  (`mode: "structure"`, the same handles `act` takes), and gamestruct refused
+  it for naming no path or url. **N39** makes that a lawful capture: labeled,
+  carrying its entries, never stamped with an image mime, summarized on the
+  ring by counts. A client branches on `mode` before treating an answer as a
+  photograph.
+- **the battery grew by six checks** (35 -> 41): removal totality, snapshot
+  isolation, the audit split, the N36 ceilings, the wide ring detail, and the
+  headless capture. `labs/battery.json` moved in the same commit.
+
 Performance, measured on the same box: a 20k-node reverse-order node list
 went from 30 s+ (quadratic) to 10 ms; the a11y dump of a 4000-deep tree from
 194 ms to 12 ms; `observe` at 20k nodes from 8 ms to 7 ms *with* the snapshot

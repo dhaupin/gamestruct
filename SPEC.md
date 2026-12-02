@@ -58,8 +58,10 @@ boundary, and the facade evaluates the shared predicate vocabulary). A host
 whose handlers are synchronous, whose handles already slug distinctly, and
 whose nodes that declare no verbs were never tabbed to is unaffected.
 **v1.8** is the hardening round the second reading produced. It adds **N38**
-(the two buffers that were unbounded: a stdio line and a client's response),
-and tightens seven existing rules where the code made a claim it did not keep:
+(the two buffers that were unbounded: a stdio line and a client's response)
+and **N39** (a blind surface may still perceive: a labeled perception tree
+instead of pixels, so a headless world's eyes answer honestly), and tightens
+seven existing rules where the code made a claim it did not keep:
 **N9** (removal is TOTAL: a subtree's handlers and parked approvals go with
 it), **N16** (the token compare is constant-time in its content), **N23** (a
 boolean option that crossed a query string is a boolean, not the string
@@ -176,6 +178,16 @@ canvas) MAY expose a fifth primitive:
   capture (mime, path, size, label), never the pixels: a `data:` payload can be
   2 MiB (N23) and the ring keeps 256 entries, so retaining payloads would cost
   half a gigabyte and re-serialize it on every `events` poll.
+- **N39 (a blind surface may still perceive)** — a capture MAY answer a
+  LABELED PERCEPTION TREE instead of pixels:
+  `{ ok:true, mode:"structure", world?:[], ui?:[], ...counts }`. This is the
+  honest answer of a headless server, which has a world and a UI but no
+  renderer: it names the handles `act` accepts rather than inventing a frame.
+  Such an answer MUST carry `mode:"structure"` and at least one list of
+  entries, MUST NOT be stamped with an image `mime`, and satisfies N23's
+  path-or-url requirement by that label alone. A client MUST branch on `mode`
+  before treating the answer as an image. A capture that names neither pixels
+  nor a labeled tree is still an honest failure.
 - **N37 (the ring is bounded by SIZE, not only by count)** — a ring entry MUST
   be bounded (`RING_DETAIL_MAX`, 4096 characters of JSON). Over budget, an
   entry keeps its primitives, cuts a long string with a named marker
@@ -331,7 +343,10 @@ explicit source (`aria-label`, `aria-labelledby`, `alt`, `title`, a
   a read-only list), and `act` MUST refuse it (N2). Such a node MUST NOT be
   focusable: the human lane's tab order and the agent lane's tool list are the
   SAME set, so a declared-no-verbs node is a reading stop, never a dead tab
-  stop.
+  stop. The audit MUST flag a dead CONTROL (a `button`, `link`, `textbox`,
+  `checkbox`, `radio`, `slider`, `switch`, `combobox`, `menuitem` or `tab`
+  that declares `[]`) and MUST NOT flag a lawful read-only `listitem` or
+  `option`: a row in a list is described, not operated.
 - **N9** — a node's `actions` is the *complete* set it accepts; `act` with
   any other verb is refused. A node list served over a wire follows the same
   law as the row fold (N32): an OMITTED `actions` is derived from the role, and
@@ -588,8 +603,9 @@ A door is **gamestruct-conformant** when it passes, at minimum:
 
 - N1–N5 (primitives), N6–N9 (vocabulary), N10–N12 and N30 (human lane),
   N13–N15 (agent lane), N16–N18 (bindings), N19–N21 (posture). The eyes
-  (N22–N24) are OPTIONAL: a blind door is conformant without them; a door that
-  claims eyes MUST satisfy all three. The client transport rules (N25–N26)
+  (N22–N24, N39) are OPTIONAL: a blind door is conformant without them; a door
+  that claims eyes MUST satisfy all of them (N39 is the headless case: a
+  labeled perception tree is an honest capture, a fake image never is). The client transport rules (N25–N26)
   bind the reference CLIENT, not a door; they are OPTIONAL for a door. The
   audit runner (N31) binds the reference CLI, not a door; it is OPTIONAL for
   a door. The embedded binding (N27) is OPTIONAL and additive: a door that

@@ -32,8 +32,10 @@ A surface that can render pixels MAY add a fifth, **optional** primitive:
 
 `see` returns a small descriptor (`{ ok, path?, url?, mime?, bytes?, width?,
 height? }`) - never the pixel bytes; the frame stays on the host. A surface
-with no renderer refuses honestly and advertises no `see` tool. Register a
-capture function with `bridge.onSee(fn)` to give a bridge eyes (SPEC N22-N24).
+with no renderer refuses honestly and advertises no `see` tool, or answers a
+labeled perception tree (`mode: 'structure'`, SPEC N39) instead of pretending
+to see. Register a capture function with `bridge.onSee(fn)` to give a bridge
+eyes (SPEC N22-N24, N39).
 
 ## The two lanes
 

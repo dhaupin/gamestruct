@@ -36,6 +36,12 @@
     "the core predicate vocabulary resolves and advertises (N34)",
     "a gated act parks and an approval event resolves the wait (N35)",
     "a bounded data: capture is lawful and an oversized one is refused (N23)",
-    "the embedded bundle is deterministic and runs as a classic script (N27)"
+    "the embedded bundle is deterministic and runs as a classic script (N27)",
+    "removing a handle takes it out of both lanes and drops its handlers (N9)",
+    "observe() hands back a snapshot, not the live tree (N9)",
+    "the audit flags a dead control but not a read-only row (N8)",
+    "the wire refuses an oversized body and an oversized wait (N36)",
+    "the ring bounds a wide detail by size and by key count (N37)",
+    "a headless surface answers a labeled perception tree (N39)"
   ]
 }
