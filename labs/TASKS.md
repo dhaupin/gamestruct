@@ -769,3 +769,32 @@ The two holes the live play-test found, closed at the source:
 
 - `AGENTS.md` carries the Agent time policy (railyard#125) near the top, before the layout. Prose policy, not a battery check.
 - Gates: `npm test` and `npm run check` green.
+
+### 2026-12-02 - session: the hardening round (nine defects)
+
+A read of every surface (not the happy path), each suspect confirmed with a
+probe against the shipped code before it was touched:
+
+- **removal leaked.** `Bridge.remove` pruned before asking `_isDescendant`, so
+  handlers and parked approvals below a removed node survived forever.
+- **verbs diverged.** `treeFromNodes` forced `actions: []`; the row fold
+  derived them. The same surface was inert through a door.
+- **the documented `rows: fn` built nothing.** A thunk is not an array.
+- **`?full=false` was true.** A query string is text.
+- **MCP answered notifications** (and not `ping`); the stdio loop hid it.
+- **`observe()` returned live nodes.** A consumer could corrupt the surface.
+- **the ring's bound was per-value.** 4000 keys = 46 KB under a 4 KB ceiling;
+  `__proto__` was applied as a prototype.
+- **two unbounded buffers**: the stdio line and the client's response.
+- **two host values hit a sink**: a DOM id became selector text, and a node
+  name became a terminal escape.
+
+Perf on the same box: reverse-order node list 30 s+ -> 10 ms; a11y dump of a
+4000-deep tree 194 ms -> 12 ms; `observe` at 20k 8 ms -> 7 ms with copies.
+
+Also found: `tests/rules-index.test.mjs` (house rule 4) was not in the
+`npm test` script. Wired in; it immediately caught the new N38 as uncited.
+
+Gates: `npm test` 234 + 37, `npm run check` green, `npm run doctor` clean.
+SPEC v1.8 records the contract side (N38 + seven tightened rules).
+

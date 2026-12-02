@@ -57,6 +57,18 @@ never the pixels) and **N27** (an async act is refused at a synchronous
 boundary, and the facade evaluates the shared predicate vocabulary). A host
 whose handlers are synchronous, whose handles already slug distinctly, and
 whose nodes that declare no verbs were never tabbed to is unaffected.
+**v1.8** is the hardening round the second reading produced. It adds **N38**
+(the two buffers that were unbounded: a stdio line and a client's response),
+and tightens seven existing rules where the code made a claim it did not keep:
+**N9** (removal is TOTAL: a subtree's handlers and parked approvals go with
+it), **N16** (the token compare is constant-time in its content), **N23** (a
+boolean option that crossed a query string is a boolean, not the string
+`"false"`), **N32** (a node LIST follows the same omitted-`actions` law the row
+fold does), **N33** (a notification is never answered; `ping` is), **N37** (a
+detail is bounded by KEY COUNT as well as by size) and the snapshot's
+isolation (`observe` returns data, never a live window into the tree). A host
+whose subtree removals were leaves, whose doors carried no token, and whose
+nodes always declared their actions is unaffected.
 
 ---
 
@@ -155,7 +167,9 @@ canvas) MAY expose a fifth primitive:
   honest failure. A `data:image/<type>;base64,<payload>` URL IS a lawful
   `url` (a browser surface has no filesystem), bounded at 2 MiB of encoded
   text; a non-image or oversized data URL MUST be refused by name, never
-  truncated and never silently re-encoded.
+  truncated and never silently re-encoded. A boolean option that crossed a
+  QUERY STRING MUST be parsed as a boolean: a query carries text, so
+  `?full=false` is false, never a truthy `"false"`.
 - **N24 (seeing is an event)** — a successful `see` MUST record an event on the
   ring, so the human lane's live region and the agent lane's cursor observe it
   rather than it being a silent side effect. The event carries a SUMMARY of the
@@ -169,7 +183,18 @@ canvas) MAY expose a fifth primitive:
   the original `_length`. A ring bounded only by capacity is not bounded: 256
   entries of a 1 MiB value are 256 MiB, and every poll re-serializes them. The
   full value is always readable from `observe()`; the ring is the notification,
-  not the store.
+  not the store. The bound is by SIZE **and** by COUNT: a detail with thousands
+  of short keys is cut at the same ceiling (the keys that did not fit are
+  counted in `_dropped`), and a `__proto__` key is stored as data, never
+  applied as a prototype.
+- **N38 (the buffers are bounded)** — a stdio bridge MUST refuse a message
+  line over its declared ceiling (`MAX_LINE`, 4 MiB) by name and keep the
+  stream alive, and a remote client MUST refuse a response body over its
+  declared ceiling (`MAX_RESPONSE`, 8 MiB) instead of buffering it. Both were
+  unbounded strings: a client that streamed megabytes without a newline grew
+  the bridge's buffer until the process died, and `res.json()` buffered
+  whatever a door (or a hostile relay) sent. A bounded ring (N37) behind an
+  unbounded transport is not bounded.
 - **N29 (capabilities travel)** — `observe` MUST report whether the surface
   has eyes (`canSee: boolean`), and a remote client MUST NOT advertise a `see`
   tool for a door that reports it has none. This is N22 extended across a
@@ -308,7 +333,11 @@ explicit source (`aria-label`, `aria-labelledby`, `alt`, `title`, a
   SAME set, so a declared-no-verbs node is a reading stop, never a dead tab
   stop.
 - **N9** — a node's `actions` is the *complete* set it accepts; `act` with
-  any other verb is refused.
+  any other verb is refused. A node list served over a wire follows the same
+  law as the row fold (N32): an OMITTED `actions` is derived from the role, and
+  only an explicit array (including `[]`) is honored verbatim. Removing a
+  handle is TOTAL: it leaves both lanes at once, and its handlers and any
+  parked approval for it or for a descendant MUST go with it.
 
 ### 4.4 The surface fold (rows)
 
@@ -426,7 +455,9 @@ A binding is transport only; it never invents state.
 | `/health` | GET | liveness + `canSee` (N29) |
 
 - **N16** — when a token is configured, every route except `/health` MUST be
-  refused with `401` unless the request carries it. Fail closed.
+  refused with `401` unless the request carries it. Fail closed. The comparison
+  MUST be constant-time in the token's CONTENT (the length cannot be hidden):
+  a byte-at-a-time `===` lets a caller recover the secret by timing.
 - **N36 (the wire is bounded)** — the HTTP binding MUST refuse a request body
   over its declared ceiling (`MAX_BODY`, 1 MiB) with `413`, and a `wait_for`
   over its declared ceiling (`MAX_WAIT_MS`, 60 s) with `400`, both by name: a
@@ -516,7 +547,9 @@ The bridge between them is a transport, and it adds no semantics:
   forwarded to the door (the door owns the ring, N4); a dead door or an
   unknown method MUST answer a JSON-RPC error, never a throw and never a
   silent success; a malformed line MUST answer `-32700` and the stream MUST
-  continue. Messages are newline-delimited JSON; logs MUST NOT go to stdout.
+  continue. A JSON-RPC NOTIFICATION (a method, no `id`) MUST NOT be answered,
+  and `ping` MUST answer an empty result. Messages are newline-delimited JSON;
+  logs MUST NOT go to stdout.
 
 `lib/mcp-stdio.mjs` is the reference (`createRemoteHandler`, `runStdio`), and
 `gamestruct mcp --door <url> [--map-nodes <module>]` is the CLI that runs it.
@@ -571,9 +604,10 @@ A door is **gamestruct-conformant** when it passes, at minimum:
   reference CLI, not a door. The predicate vocabulary (N34) and the approval
   gate (N35) are OPTIONAL to claim, but a door that evaluates predicates MUST
   evaluate the core keys, and a door that gates a verb MUST answer the N35
-  shape. The wire ceilings (N36) and the ring's size bound (N37) bind the
-  reference bindings and ring, not a host's own door: a host that ships its own
-  transport inherits them by copying, not by conformance.
+  shape. The wire ceilings (N36), the ring's size bound (N37) and the buffer
+  ceilings (N38) bind the reference bindings, ring and client, not a host's own
+  door: a host that ships its own transport inherits them by copying, not by
+  conformance.
 
 `gamestruct check` runs the reference battery; `gamestruct doctor` prints both
 lanes' output for a demo surface and runs the a11y audit.

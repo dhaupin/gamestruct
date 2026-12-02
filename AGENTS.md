@@ -65,6 +65,9 @@ tests/rules-index.test.mjs  the rule-index guard: every SPEC N-rule must be
                           covered by the conformance index
 tests/audit-runner.test.mjs  the CLI runner's exit-code contract (N31)
 tests/rules-v1_6.test.mjs  the predicate vocabulary, the approval gate, the data URL, the bundle
+tests/hardening.test.mjs   the hardening round: removal totality, snapshot
+                          isolation, the wire booleans, the bounded buffers,
+                          and the two host values that reached a sink
 web/                      the landing (prestruct + Vite + React; gamestruct.creadev.org)
 docs/                     the Jekyll docs (rendered at docs.creadev.org/gamestruct)
 docs/discussions/         the release-post convention (index.md + one announcing-vX.Y.Z.md per release; the file IS the GitHub Discussions post)
@@ -86,7 +89,7 @@ labs/qc-*.mjs             the real-thing QC harnesses (Chromium a11y + browser l
 labs/TASKS.md             session log (operational history)
 labs/synmergia-review.md  the first world's integration review + the absorb plan
 web/scripts/build-status.mjs  the family-status@1 emitter (writes web/public/status.json)
-SPEC.md                   the normative contract (spec revision v1.6, rules N1..N35; N22-N24 = the eyes, N25-N26 = the client transport, N27 = the embedded boundary, N28-N29 = the wire honesty, N30-N31 = the audit's name laws and runner, N32 = the rows fold, N33 = MCP over stdio, N34 = the predicate vocabulary, N35 = the approval gate)
+SPEC.md                   the normative contract (spec revision v1.8, rules N1..N38; N22-N24 = the eyes, N25-N26 = the client transport, N27 = the embedded boundary, N28-N29 = the wire honesty, N30-N31 = the audit's name laws and runner, N32 = the rows fold, N33 = MCP over stdio, N34 = the predicate vocabulary, N35 = the approval gate, N36-N38 = the wire, ring and buffer ceilings)
 DEPLOY.md                 the release runbook (the OIDC release ladder; the 0.9.0 bootstrap + phone lane as history)
 site.config.js            the site identity (see below)
 ```

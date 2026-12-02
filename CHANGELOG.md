@@ -45,7 +45,55 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   understanding, leave the trail. It is prose policy, not a battery check
   (railyard#125).
 
-## [1.6.0] - 2026-12-02
+### 2026-12-02 - the hardening round: nine defects the second reading found
+
+Every item here was read out of the source, confirmed with a probe against the
+shipped code, then pinned in `tests/hardening.test.mjs` (18 tests). SPEC v1.8
+records the contract side (N38, plus seven tightened rules).
+
+- **removal was not total.** `Bridge.remove` pruned the tree FIRST and then
+  asked `_isDescendant` about each handler — but a removed node has no parent
+  chain left to walk, so every handler and every parked approval below the
+  removed node leaked for the life of the surface (and `pending()` kept
+  offering an approval that could only reach a dead node). The doomed set is
+  now read before the prune (N9).
+- **a node list lost its verbs.** `treeFromNodes` forced `actions: []` when a
+  remote node omitted the field, while `rowsToTree` derived it from the role:
+  the SAME surface was operable in-process and inert through a door. The list
+  path now follows the fold's law (N9/N32).
+- **the documented `rows: () => [...]` built an empty surface.** A thunk fell
+  through `Array.isArray` into zero nodes. It is called now (N32).
+- **`?full=false` meant true.** A query string carries text, so the HTTP
+  binding forwarded the string `"false"` to the capture: an agent asking for
+  the current view got the whole surface. Booleans are parsed (N23).
+- **an MCP notification got a response.** `notifications/initialized` was
+  answered with `id: null` and a method-not-found error; `ping` was not
+  answered at all. The stdio loop filtered notifications itself, so only hosts
+  that wire their own transport saw it (N33).
+- **a snapshot was a window.** `observe()` handed back the live node objects
+  and the live `meta`, so a consumer that wrote to `snap.nodes[0].name`
+  corrupted the surface both lanes read. Snapshots are copies now — and the
+  copy is a literal, because `Object.assign` per node cost 11 ms of a 20k-node
+  poll against 1.9 ms.
+- **the ring's bound was per-value, not per-detail.** 4000 short keys produced
+  a 46 KB entry under a 4 KB ceiling; a `__proto__` key was applied as a
+  prototype instead of stored. Both are closed (N37).
+- **two buffers were unbounded.** A stdio line with no newline grew the
+  bridge's string until the process died, and the client buffered whatever a
+  door sent (`res.json()`). `MAX_LINE` (4 MiB) and `MAX_RESPONSE` (8 MiB)
+  refuse by name and keep the session alive (N38).
+- **two host values reached a dangerous sink.** The DOM adapter interpolated
+  an `aria-labelledby` id into `querySelector('#' + id)` — `"a, body"` is a
+  VALID selector that names the whole page — and the terminal host wrote node
+  names to the terminal raw, so an escape sequence in a name cleared the
+  screen. Ids are `CSS.escape`d and control characters never reach a frame.
+
+Performance, measured on the same box: a 20k-node reverse-order node list
+went from 30 s+ (quadratic) to 10 ms; the a11y dump of a 4000-deep tree from
+194 ms to 12 ms; `observe` at 20k nodes from 8 ms to 7 ms *with* the snapshot
+now copied. The rule-index guard (`tests/rules-index.test.mjs`, house rule 4)
+was not in the `npm test` script at all; it is now.
+
 ### 2026-12-02 - round 8: a live surface can shrink, and the index is guarded
 
 - **the tree could only grow.** `handle_absent` is a core predicate (N34), but
