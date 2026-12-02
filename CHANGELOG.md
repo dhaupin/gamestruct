@@ -59,6 +59,39 @@ SPEC revision **v1.4** (additive). 12 new tests (101 pass), 4 new selfchecks
 to bite: reverting the N28/N29 predicates (or the N29 capability read, or a
 role from either set) turns its test red.
 
+### 2026-12-02 - the audit grows teeth, and runs over a wire (issues #53, #54)
+
+The audit was a gate with three checks, and a HUD with eleven glyph toggles and
+two buttons both called "Say" passed it. It now has six, on by default:
+
+- **`glyph-name`**: a name of one or two characters that is not a two-letter
+  word, or only punctuation/symbols, fails. `P`, `*`, `$` are not speech.
+- **`placeholder-name`**: `@Button@463/464`, `Button2`, `Label5` - the engine
+  named it, not the author.
+- **`duplicate-name`**: two interactive nodes sharing one name fail, each
+  naming its partner. A deliberate pair is allowed only by naming both handles
+  (`allowDuplicates: [['ui:a','ui:b']]`), never a pattern; a third twin cannot
+  hide behind the pair.
+
+A *stale* name (built before the value it reads) is not statically detectable;
+`duplicate-name` catches its most common symptom, several controls announcing
+one sentence. SPEC **N30**.
+
+The law now runs over a wire. `gamestruct audit --door <url>` and `--embedded
+<module>` apply the SAME `auditNodes` to a live surface, with `--json`,
+`--wait-for`, `--map-nodes`, `--allow-duplicate`, and the exit-code contract
+**0 clean / 1 failures / 2 unreachable** (SPEC **N31**). A dead connection can
+never read as a passing audit. `packs/public/bridge-shapes` gains the two name
+checks and an adversarial `hud/` fixture: a clean wire whose only defect is its
+names, caught and named.
+
+`.github/dependabot.yml` already carried the `github-actions` `update-types`
+filter (issue #48), so that issue is closed as already fixed.
+
+16 new tests (117 pass), 2 new selfchecks (28), `labs/battery.json` updated in
+the same commit. Each guard was checked to bite: disabling the glyph/duplicate
+predicates or forcing the runner to exit 0 turns its test red.
+
 ### 2026-11-03 - the npm parity gate lands on current trunk
 
 The npm link surfaces already shipped here (docs header, docs nav, landing nav all

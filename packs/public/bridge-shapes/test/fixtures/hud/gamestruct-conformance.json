@@ -1,0 +1,43 @@
+{
+  "observe": {
+    "nodes": [
+      { "id": "world:hud/layer_p", "role": "button", "name": "P", "actions": ["activate"] },
+      { "id": "world:hud/layer_n", "role": "button", "name": "N", "actions": ["activate"] },
+      { "id": "world:hud/layer_e", "role": "button", "name": "E", "actions": ["activate"] },
+      { "id": "world:hud/layer_q", "role": "button", "name": "Q", "actions": ["activate"] },
+      { "id": "world:hud/layer_star", "role": "button", "name": "*", "actions": ["activate"] },
+      { "id": "world:hud/layer_cash", "role": "button", "name": "$", "actions": ["activate"] },
+      { "id": "world:hud/layer_w", "role": "button", "name": "W", "actions": ["activate"] },
+      { "id": "world:hud/layer_g", "role": "button", "name": "G", "actions": ["activate"] },
+      { "id": "world:hud/layer_a", "role": "button", "name": "A", "actions": ["activate"] },
+      { "id": "world:hud/layer_t", "role": "button", "name": "T", "actions": ["activate"] },
+      { "id": "world:hud/layer_m", "role": "button", "name": "M", "actions": ["activate"] },
+      { "id": "ui:hud/chat_channel", "role": "button", "name": "Say", "actions": ["activate"] },
+      { "id": "ui:hud/chat_tab", "role": "button", "name": "Say", "actions": ["activate"] },
+      { "id": "ui:hud/tooltip_close", "role": "button", "name": "@Button@463/464", "actions": ["activate"] },
+      { "id": "ui:hud/map", "role": "button", "name": "Open map", "actions": ["activate"] }
+    ]
+  },
+  "catalog": {
+    "tools": [
+      { "name": "act__world__hud__layer_p", "_handle": "world:hud/layer_p", "inputSchema": { "type": "object" } },
+      { "name": "act__world__hud__layer_n", "_handle": "world:hud/layer_n", "inputSchema": { "type": "object" } },
+      { "name": "act__world__hud__layer_e", "_handle": "world:hud/layer_e", "inputSchema": { "type": "object" } },
+      { "name": "act__world__hud__layer_q", "_handle": "world:hud/layer_q", "inputSchema": { "type": "object" } },
+      { "name": "act__world__hud__layer_star", "_handle": "world:hud/layer_star", "inputSchema": { "type": "object" } },
+      { "name": "act__world__hud__layer_cash", "_handle": "world:hud/layer_cash", "inputSchema": { "type": "object" } },
+      { "name": "act__world__hud__layer_w", "_handle": "world:hud/layer_w", "inputSchema": { "type": "object" } },
+      { "name": "act__world__hud__layer_g", "_handle": "world:hud/layer_g", "inputSchema": { "type": "object" } },
+      { "name": "act__world__hud__layer_a", "_handle": "world:hud/layer_a", "inputSchema": { "type": "object" } },
+      { "name": "act__world__hud__layer_t", "_handle": "world:hud/layer_t", "inputSchema": { "type": "object" } },
+      { "name": "act__world__hud__layer_m", "_handle": "world:hud/layer_m", "inputSchema": { "type": "object" } },
+      { "name": "act__ui__hud__chat_channel", "_handle": "ui:hud/chat_channel", "inputSchema": { "type": "object" } },
+      { "name": "act__ui__hud__chat_tab", "_handle": "ui:hud/chat_tab", "inputSchema": { "type": "object" } },
+      { "name": "act__ui__hud__tooltip_close", "_handle": "ui:hud/tooltip_close", "inputSchema": { "type": "object" } },
+      { "name": "act__ui__hud__map", "_handle": "ui:hud/map", "inputSchema": { "type": "object" } }
+    ]
+  },
+  "refusals": [
+    { "call": "act('ui:hud/nope')", "result": { "ok": false, "reason": "no such handle: ui:hud/nope" } }
+  ]
+}

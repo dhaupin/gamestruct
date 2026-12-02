@@ -25,9 +25,10 @@ in and published JSON out, and the client facade is built on the client side.
 Purely additive: a door that serves HTTP or MCP is unaffected.
 **v1.4** completes the role vocabulary a live DOM already carries
 (`navigation main form table tablerow tablecell listbox option`, plus a node's
-`selected` state) and adds the wire-honesty rules **N28** (a predicate that
-crosses a transport is data) and **N29** (capabilities travel in `observe`).
-Purely additive: a host that never serves a remote client is unaffected.
+`selected` state), adds the wire-honesty rules **N28** (a predicate that
+crosses a transport is data) and **N29** (capabilities travel in `observe`),
+and adds the audit's name laws as **N30**. Purely additive: a host that never
+serves a remote client is unaffected.
 
 ---
 
@@ -224,6 +225,22 @@ explicit source (`aria-label`, `aria-labelledby`, `alt`, `title`, a
 - **N12** — `audit(bridge)` MUST flag: an interactive node with no name, an
   interactive node with no action, and an image with no alt text. This is a
   gate (broken vs. working), not a taste score.
+- **N30 (a name is speech)** — `audit` MUST also flag, on interactive nodes:
+  a **glyph name** (one or two characters, unless a two-letter word, or only
+  punctuation/symbols); a **placeholder name** matching the engine's generated
+  pattern (`@Button@463/464`, `Button2`, `Label5`); and a **duplicate name**
+  (two or more interactive nodes sharing one name with different handles),
+  unless the exact pair of handles is named in the audit's allowlist. A
+  duplicate failure MUST name the handle and its partner. A *stale* name
+  (built before the value it reads) is not statically detectable; the
+  duplicate check catches its most common symptom, several controls
+  announcing one sentence.
+- **N31 (one audit law over any wire)** — the reference CLI MUST ship an
+  `audit` runner that applies N12/N30 to a running HTTP door (`--door`) and an
+  embedded facade (`--embedded`), with no second checker. It MUST exit 0 on a
+  clean surface, 1 on any audit failure (naming the handle), and 2 when the
+  surface is unreachable or serves no nodes. A dead connection MUST NOT read
+  as a passing audit.
 
 ## 6. The agent lane (NORMATIVE output)
 
@@ -352,13 +369,15 @@ refusal, circuit breaker, egress policy) without forking the client.
 
 A door is **gamestruct-conformant** when it passes, at minimum:
 
-- N1–N5 (primitives), N6–N9 (vocabulary), N10–N12 (human lane),
+- N1–N5 (primitives), N6–N9 (vocabulary), N10–N12 and N30 (human lane),
   N13–N15 (agent lane), N16–N18 (bindings), N19–N21 (posture). The eyes
   (N22–N24) are OPTIONAL: a blind door is conformant without them; a door that
   claims eyes MUST satisfy all three. The client transport rules (N25–N26)
   bind the reference CLIENT, not a door; they are OPTIONAL for a door. The
-  embedded binding (N27) is OPTIONAL and additive: a door that serves HTTP or
-  MCP is conformant without it; a door that claims an embedded binding MUST
+  audit runner (N31) binds the reference CLI, not a door; it is OPTIONAL for
+  a door. The embedded binding (N27) is OPTIONAL and additive: a door that
+  serves HTTP or MCP is conformant without it; a door that claims an embedded
+  binding MUST
   carry text across the boundary and publish, never return. The wire-honesty
   rules (N28–N29) bind a door that serves a remote client: `observe` carries
   `canSee`, and a remote `wait_for` predicate is data (an absent one is

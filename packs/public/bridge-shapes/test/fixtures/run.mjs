@@ -63,6 +63,21 @@ for (const c of checks) {
     expect(verdictOf(brokenRows, c.id) === 'EXPLOITED', `${c.id} EXPLOITED on a broken bundle`);
 }
 
+// --- hud fixture: a HUD whose ONLY defect is its names (N30) ---
+console.log('bridge-shapes fixtures: hud/');
+const hudRows = run({ bridgeTree: treeAt(join(HERE, 'hud')) }).rows;
+expect(verdictOf(hudRows, 'shapes/interactive-names-are-speech') === 'EXPLOITED', 'a HUD with glyph names is caught (N30)');
+expect(verdictOf(hudRows, 'shapes/interactive-names-unique') === 'EXPLOITED', 'a HUD with a duplicate pair is caught (N30)');
+for (const id of [
+    'shapes/observe-stable-handles',
+    'shapes/interactive-named-and-actionable',
+    'shapes/one-tool-per-actionable',
+    'shapes/tools-carry-inputschema',
+    'shapes/refusals-are-values',
+]) {
+    expect(verdictOf(hudRows, id) === 'PASSED', `${id} PASSED on the HUD (its names are the only defect)`);
+}
+
 // --- absent target: one BOUNDED row, never a pass ---
 console.log('bridge-shapes fixtures: absent target');
 const absentRows = run({ bridgeTree: treeAt(join(HERE, 'clean')) }).rows.length;

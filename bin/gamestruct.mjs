@@ -3,6 +3,8 @@
  * gamestruct CLI.
  *
  *   gamestruct check     run the self-checks (the bridgeworks' own gates)
+ *   gamestruct audit     run the a11y audit against a live door (HTTP) or an
+ *                        embedded facade; exit 0 clean, 1 problems, 2 no surface
  *   gamestruct doctor    build a demo surface and dump BOTH lanes' output,
  *                        proving the tree renders to a screen reader AND to
  *                        an MCP client from the one description
@@ -14,7 +16,11 @@
  * Zero dependencies.
  */
 
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
 import { Bridge, ROLES, ACTIONS, VERSION, human, agent } from '../lib/index.mjs';
+import { createFacade } from '../lib/bindings/embedded.mjs';
+import { runAudit, EXIT_UNREACHABLE } from '../lib/audit-runner.mjs';
 import * as tui from '../lib/hosts/tui.mjs';
 
 const argv = process.argv.slice(2);
@@ -23,6 +29,9 @@ const verb = argv[0] || 'help';
 switch (verb) {
     case 'check':
         process.exit(await runCheck());
+        break;
+    case 'audit':
+        process.exit(await runAuditCommand(argv.slice(1)));
         break;
     case 'doctor':
         process.exit(runDoctor());
@@ -49,11 +58,142 @@ function printHelp() {
 
 usage:
   gamestruct check      run the bridgeworks self-checks
+  gamestruct audit      audit a live surface (see: gamestruct audit --help)
   gamestruct doctor     build a demo surface, show both lanes + the audit
   gamestruct tui        drive the demo surface from the terminal (a non-visual host)
   gamestruct version    print the version
   gamestruct help       this text
 `);
+}
+
+function printAuditHelp() {
+    console.error(`gamestruct audit ${VERSION} — the a11y gate over a wire
+
+usage:
+  gamestruct audit --door <url> [--json]
+  gamestruct audit --embedded <module> [--json]
+  gamestruct audit --door <url> --map-nodes <module> [--json]
+
+options:
+  --door <url>            audit a running HTTP door
+  --embedded <module>     audit an embedded facade (a module exporting
+                          { facade } or { callbacks, read })
+  --map-nodes <module>    fold a world door's own snapshot into nodes
+  --wait-for <json>       settle on a field-match predicate first
+  --timeout <ms>          the settle timeout (default 5000)
+  --allow-duplicate a,b   allow one exact duplicate pair (repeatable)
+  --json                  print a machine-readable report
+
+exit: 0 clean, 1 audit failures, 2 unreachable or no surface
+`);
+}
+
+async function runAuditCommand(args) {
+    const opts = { allowDuplicates: [] };
+    let embeddedPath = null;
+    let mapNodesPath = null;
+    let waitForRaw = null;
+
+    for (let i = 0; i < args.length; i++) {
+        const a = args[i];
+        if (a === '--json') {
+            opts.json = true;
+        } else if (a === '--door') {
+            opts.door = args[++i];
+        } else if (a === '--embedded') {
+            embeddedPath = args[++i];
+        } else if (a === '--map-nodes') {
+            mapNodesPath = args[++i];
+        } else if (a === '--wait-for') {
+            waitForRaw = args[++i];
+        } else if (a === '--timeout') {
+            opts.timeoutMs = Number(args[++i]);
+        } else if (a === '--allow-duplicate') {
+            const pair = String(args[++i] || '').split(',').map((s) => s.trim());
+            if (pair.length !== 2 || !pair[0] || !pair[1]) {
+                console.error('audit: --allow-duplicate needs "<handleA>,<handleB>"');
+                return EXIT_UNREACHABLE;
+            }
+            opts.allowDuplicates.push(pair);
+        } else if (a === '--help' || a === '-h') {
+            printAuditHelp();
+            return 0;
+        } else {
+            console.error('audit: unknown argument ' + JSON.stringify(a));
+            printAuditHelp();
+            return EXIT_UNREACHABLE;
+        }
+    }
+
+    if (!opts.door && !embeddedPath) {
+        console.error('audit: pass --door <url> or --embedded <module>');
+        printAuditHelp();
+        return EXIT_UNREACHABLE;
+    }
+    if (waitForRaw !== null) {
+        try {
+            opts.waitFor = JSON.parse(waitForRaw);
+        } catch (err) {
+            console.error('audit: --wait-for must be JSON data: ' + err.message);
+            return EXIT_UNREACHABLE;
+        }
+        if (!opts.waitFor || typeof opts.waitFor !== 'object' || Array.isArray(opts.waitFor)) {
+            console.error('audit: --wait-for must be a JSON object');
+            return EXIT_UNREACHABLE;
+        }
+    }
+    if (embeddedPath) {
+        try {
+            opts.embedded = await loadFacade(embeddedPath);
+        } catch (err) {
+            console.error('audit: ' + err.message);
+            return EXIT_UNREACHABLE;
+        }
+    }
+    if (mapNodesPath) {
+        try {
+            opts.mapNodes = await loadMapNodes(mapNodesPath);
+        } catch (err) {
+            console.error('audit: ' + err.message);
+            return EXIT_UNREACHABLE;
+        }
+    }
+
+    const { exitCode, report } = await runAudit(opts);
+    if (opts.json) {
+        console.log(JSON.stringify(report, null, 2));
+    } else if (report.ok) {
+        console.log(`PASS  ${report.surface || report.transport || 'surface'}  ${report.nodes} node(s), 0 problem(s)`);
+    } else if (report.problems && report.problems.length) {
+        for (const p of report.problems) console.log(`FAIL  ${p.id}  ${p.problem}`);
+        console.log('');
+        console.log(`${report.problems.length} problem(s) on ${report.surface || report.transport || 'surface'}`);
+    } else {
+        console.error('UNREACHABLE  ' + (report.reason || 'no surface'));
+    }
+    return exitCode;
+}
+
+async function loadFacade(path) {
+    const mod = await import(pathToFileURL(resolve(path)).href);
+    let facade = mod.facade || mod.default;
+    if (typeof facade === 'function' && typeof facade.observe !== 'function') facade = await facade();
+    if (!facade || typeof facade.observe !== 'function') {
+        if (mod.callbacks && typeof mod.read === 'function') {
+            facade = createFacade({ callbacks: mod.callbacks, read: mod.read, clear: mod.clear, parse: mod.parse });
+        }
+    }
+    if (!facade || typeof facade.observe !== 'function') {
+        throw new Error('--embedded module must export a facade (or { callbacks, read })');
+    }
+    return facade;
+}
+
+async function loadMapNodes(path) {
+    const mod = await import(pathToFileURL(resolve(path)).href);
+    const fn = mod.doorNodes || mod.mapNodes || mod.default;
+    if (typeof fn !== 'function') throw new Error('--map-nodes module must export a function');
+    return fn;
 }
 
 // The terminal host: the human lane on a device without a pointer. Renders

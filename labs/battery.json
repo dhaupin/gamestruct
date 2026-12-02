@@ -27,6 +27,8 @@
     "dom adapter: a select exposes its options to both lanes",
     "observe advertises whether the surface has eyes (N29)",
     "a remote wait_for refuses a function predicate (N28)",
-    "a remote catalog never advertises eyes the door lacks (N29)"
+    "a remote catalog never advertises eyes the door lacks (N29)",
+    "audit catches glyph, placeholder and duplicate names (N30)",
+    "the audit runner grades a surface and refuses a missing one (N31)"
   ]
 }

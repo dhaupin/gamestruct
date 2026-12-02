@@ -4,7 +4,11 @@
       { "id": "ui:Broken/Dup", "role": "button", "name": "One", "actions": ["activate"] },
       { "id": "ui:Broken/Dup", "role": "button", "name": "Two", "actions": ["activate"] },
       { "id": "ui:Broken/NoName", "role": "button", "actions": ["activate"] },
-      { "id": "ui:Broken/Inert", "role": "link", "name": "Looks clickable" }
+      { "id": "ui:Broken/Inert", "role": "link", "name": "Looks clickable" },
+      { "id": "ui:Broken/Glyph", "role": "button", "name": "P", "actions": ["activate"] },
+      { "id": "ui:Broken/Engine", "role": "button", "name": "@Button@463/464", "actions": ["activate"] },
+      { "id": "ui:Broken/SayA", "role": "button", "name": "Say", "actions": ["activate"] },
+      { "id": "ui:Broken/SayB", "role": "button", "name": "Say", "actions": ["activate"] }
     ]
   },
   "catalog": {

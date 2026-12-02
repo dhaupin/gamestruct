@@ -108,14 +108,18 @@ test('packs: the pack role mirror equals lib/roles.mjs INTERACTIVE_ROLES (N6)', 
     assert.deepEqual([...pack.INTERACTIVE_ROLES].sort(), [...INTERACTIVE_ROLES].sort());
 });
 
-test('packs: bridge-shapes bites — PASSED on clean, EXPLOITED on broken', async () => {
-    const mod = await import(join(PACK_DIR, 'index.mjs'));
-    const readTree = (root) => ({
+function treeAt(root) {
+    return {
         root,
         exists: (rel) => { try { return readFileSync(join(root, rel), 'utf8') != null; } catch { return false; } },
         text: (rel) => { try { return readFileSync(join(root, rel), 'utf8'); } catch { return null; } },
         readdir: () => [],
-    });
+    };
+}
+
+test('packs: bridge-shapes bites — PASSED on clean, EXPLOITED on broken', async () => {
+    const mod = await import(join(PACK_DIR, 'index.mjs'));
+    const readTree = treeAt;
     const clean = mod.run({ bridgeTree: readTree(join(PACK_DIR, 'test', 'fixtures', 'clean')) });
     assert.ok(clean.ok, 'a clean bundle passes every check');
     assert.ok(clean.rows.every((r) => r.verdict === 'PASSED'), JSON.stringify(clean.rows));
@@ -125,4 +129,37 @@ test('packs: bridge-shapes bites — PASSED on clean, EXPLOITED on broken', asyn
     const absent = mod.run({ bridgeTree: { root: null } });
     assert.equal(absent.rows.length, 1);
     assert.equal(absent.rows[0].verdict, 'BOUNDED', 'an absent target dockets one BOUNDED row, never a pass');
+});
+
+test('packs: bridge-shapes catches the HUD name defects, and only those (N30)', async () => {
+    const mod = await import(join(PACK_DIR, 'index.mjs'));
+    const rows = mod.run({ bridgeTree: treeAt(join(PACK_DIR, 'test', 'fixtures', 'hud')) }).rows;
+    const verdict = (id) => (rows.find((r) => r.id === id) || {}).verdict;
+    assert.equal(verdict('shapes/interactive-names-are-speech'), 'EXPLOITED');
+    assert.equal(verdict('shapes/interactive-names-unique'), 'EXPLOITED');
+    const speech = rows.find((r) => r.id === 'shapes/interactive-names-are-speech');
+    assert.ok(speech.fault.glyph.some((g) => g.name === 'P'), 'the glyph toggle is named');
+    assert.ok(speech.fault.placeholder.some((g) => g.name === '@Button@463/464'), 'the engine placeholder is named');
+    const unique = rows.find((r) => r.id === 'shapes/interactive-names-unique');
+    assert.deepEqual(unique.fault.duplicates, [{ name: 'Say', ids: ['ui:hud/chat_channel', 'ui:hud/chat_tab'] }]);
+    for (const id of [
+        'shapes/observe-stable-handles',
+        'shapes/interactive-named-and-actionable',
+        'shapes/one-tool-per-actionable',
+        'shapes/tools-carry-inputschema',
+        'shapes/refusals-are-values',
+    ]) {
+        assert.equal(verdict(id), 'PASSED', id + ' passes on the HUD: its names are the only defect');
+    }
+});
+
+test('packs: the pack audit predicates mirror lib/profiles/human.mjs (N30)', async () => {
+    const pack = await import('../packs/public/bridge-shapes/index.mjs');
+    const human = await import('../lib/profiles/human.mjs');
+    const names = ['', ' ', 'P', 'W', '*', '**', '$', '1', '12', 'OK', 'No', 'Go', 'Say',
+        '@Button@463/464', 'Button2', 'Label5', 'Launch2', 'Open map', 'Tab 1', '是'];
+    for (const name of names) {
+        assert.equal(pack.isGlyphName(name), human.isGlyphName(name), 'glyph predicate agrees on ' + JSON.stringify(name));
+        assert.equal(pack.isPlaceholderName(name), human.isPlaceholderName(name), 'placeholder predicate agrees on ' + JSON.stringify(name));
+    }
 });

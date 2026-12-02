@@ -77,6 +77,64 @@ test('human lane: audit flags an unlabeled button', () => {
     assert.equal(res.problems[0].id, 'ui:oops');
 });
 
+test('human lane: audit flags a glyph, a placeholder and a duplicate pair (N30)', () => {
+    const b = new Bridge({ name: 'hud' });
+    b.tree.add(null, { id: 'ui:glyph', role: ROLES.BUTTON, name: 'P' });
+    b.tree.add(null, { id: 'ui:symbols', role: ROLES.BUTTON, name: '**' });
+    b.tree.add(null, { id: 'ui:engine', role: ROLES.BUTTON, name: '@Button@463/464' });
+    b.tree.add(null, { id: 'ui:engine2', role: ROLES.BUTTON, name: 'Label5' });
+    b.tree.add(null, { id: 'ui:say_a', role: ROLES.BUTTON, name: 'Say' });
+    b.tree.add(null, { id: 'ui:say_b', role: ROLES.BUTTON, name: 'Say' });
+    const res = human.audit(b);
+    assert.equal(res.ok, false);
+    assert.ok(res.problems.some((p) => p.id === 'ui:glyph' && /glyph/.test(p.problem)));
+    assert.ok(res.problems.some((p) => p.id === 'ui:symbols' && /glyph/.test(p.problem)));
+    assert.ok(res.problems.some((p) => p.id === 'ui:engine' && /engine-generated/.test(p.problem)));
+    assert.ok(res.problems.some((p) => p.id === 'ui:engine2' && /engine-generated/.test(p.problem)));
+    const dupA = res.problems.find((p) => p.id === 'ui:say_a' && /duplicate/.test(p.problem));
+    assert.match(dupA.problem, /ui:say_b/, 'a duplicate names its partner');
+    const dupB = res.problems.find((p) => p.id === 'ui:say_b' && /duplicate/.test(p.problem));
+    assert.match(dupB.problem, /ui:say_a/);
+});
+
+test('human lane: a two-letter word is speech, not a glyph (N30)', () => {
+    const b = new Bridge({ name: 'ok' });
+    b.tree.add(null, { id: 'ui:ok', role: ROLES.BUTTON, name: 'OK' });
+    b.tree.add(null, { id: 'ui:no', role: ROLES.BUTTON, name: 'No' });
+    assert.equal(human.audit(b).ok, true);
+});
+
+test('human lane: a declared duplicate pair is allowed, a third twin is not (N30)', () => {
+    const b = new Bridge({ name: 'dup' });
+    b.tree.add(null, { id: 'ui:a', role: ROLES.BUTTON, name: 'Say' });
+    b.tree.add(null, { id: 'ui:b', role: ROLES.BUTTON, name: 'Say' });
+    assert.equal(human.audit(b, { allowDuplicates: [['ui:a', 'ui:b']] }).ok, true);
+    assert.equal(human.audit(b, { allowDuplicates: [['ui:b', 'ui:a']] }).ok, true, 'the pair is unordered');
+    b.tree.add(null, { id: 'ui:c', role: ROLES.BUTTON, name: 'Say' });
+    const res = human.audit(b, { allowDuplicates: [['ui:a', 'ui:b']] });
+    assert.equal(res.ok, false, 'a third twin cannot hide behind the pair');
+    assert.equal(res.problems.filter((p) => /duplicate/.test(p.problem)).length, 3);
+});
+
+test('human lane: a repeated name on non-interactive nodes is not a control conflict (N30)', () => {
+    const b = new Bridge({ name: 'quiet' });
+    b.tree.add(null, { id: 'ui:s1', role: ROLES.STATUS, name: 'Ready' });
+    b.tree.add(null, { id: 'ui:s2', role: ROLES.STATUS, name: 'Ready' });
+    assert.equal(human.audit(b).ok, true);
+});
+
+test('human lane: auditNodes grades a plain remote snapshot with the same law (N30)', () => {
+    const nodes = [
+        { id: 'ui:a', role: ROLES.BUTTON, name: 'Say', actions: [ACTIONS.ACTIVATE], disabled: false },
+        { id: 'ui:b', role: ROLES.BUTTON, name: 'Say', actions: [ACTIONS.ACTIVATE], disabled: false },
+        { id: 'ui:c', role: ROLES.BUTTON, name: 'P', actions: [ACTIONS.ACTIVATE], disabled: false },
+    ];
+    const res = human.auditNodes(nodes);
+    assert.equal(res.ok, false);
+    assert.ok(res.problems.some((p) => p.id === 'ui:c' && /glyph/.test(p.problem)));
+    assert.ok(res.problems.some((p) => p.id === 'ui:a' && /duplicate/.test(p.problem)));
+});
+
 test('human lane: live roles carry politeness', () => {
     const b = demo();
     const status = human.render(b).nodes.find((n) => n.id === 'ui:status');

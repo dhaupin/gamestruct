@@ -50,10 +50,34 @@ export const INTERACTIVE_ROLES = new Set([
 export const checks = [
     { id: 'shapes/observe-stable-handles' },
     { id: 'shapes/interactive-named-and-actionable' },
+    { id: 'shapes/interactive-names-are-speech' },
+    { id: 'shapes/interactive-names-unique' },
     { id: 'shapes/one-tool-per-actionable' },
     { id: 'shapes/tools-carry-inputschema' },
     { id: 'shapes/refusals-are-values' },
 ];
+
+// The audit predicates (SPEC N30), mirrored here for the same reason as the
+// role set: the pack must not import the library it grades. A test in
+// tests/packs.test.mjs compares these with lib/profiles/human.mjs.
+const PLACEHOLDER_PATTERNS = [
+    /^@[^@\s]+@\d+(?:\/\d+)?$/i,
+    /^(?:button|label|node|control|item|panel|container|sprite|text|line_?edit|tab|option)\s*[-_ ]?\s*\d+$/i,
+];
+
+export function isGlyphName(name) {
+    const t = String(name == null ? '' : name).trim();
+    if (!t) return false;
+    if (/^[\p{P}\p{S}\s]+$/u.test(t)) return true;
+    if ([...t].length > 2) return false;
+    return !/^[A-Za-z]{2}$/.test(t);
+}
+
+export function isPlaceholderName(name) {
+    const t = String(name == null ? '' : name).trim();
+    if (!t) return false;
+    return PLACEHOLDER_PATTERNS.some((re) => re.test(t));
+}
 
 class Verdicts {
     constructor() { this.rows = []; }
@@ -134,6 +158,45 @@ export function run(ctx) {
     } else {
         const count = nodes.filter(isActionable).length;
         v.passed('shapes/interactive-named-and-actionable', `${count} interactive node(s): each is named and declares at least one action (N6/N8)`);
+    }
+
+    // --- interactive-names-are-speech (N30) ---
+    const glyph = [];
+    const placeholder = [];
+    for (const n of nodes) {
+        if (!isActionable(n) || typeof n.name !== 'string' || !n.name.trim()) continue;
+        const name = n.name.trim();
+        if (isGlyphName(name)) glyph.push({ id: n.id, name });
+        if (isPlaceholderName(name)) placeholder.push({ id: n.id, name });
+    }
+    if (glyph.length || placeholder.length) {
+        v.failed('shapes/interactive-names-are-speech', { problem: 'an interactive node announces a glyph or an engine-generated name — that is not speech an author wrote (N30)', glyph: glyph.slice(0, 8), placeholder: placeholder.slice(0, 8) });
+    } else {
+        const count = nodes.filter(isActionable).length;
+        v.passed('shapes/interactive-names-are-speech', `${count} interactive node(s): every name is speech (N30)`);
+    }
+
+    // --- interactive-names-unique (N30) ---
+    const byName = new Map();
+    for (const n of nodes) {
+        if (!isActionable(n) || typeof n.name !== 'string' || !n.name.trim()) continue;
+        const name = n.name.trim();
+        if (!byName.has(name)) byName.set(name, []);
+        byName.get(name).push(n.id);
+    }
+    const allowPairs = Array.isArray(bundle?.allow?.duplicateNames) ? bundle.allow.duplicateNames : [];
+    const duplicates = [];
+    for (const [name, ids] of byName) {
+        if (ids.length < 2) continue;
+        const allowed = ids.length === 2 && allowPairs.some((p) =>
+            Array.isArray(p) && p.length === 2 &&
+            ((p[0] === ids[0] && p[1] === ids[1]) || (p[0] === ids[1] && p[1] === ids[0])));
+        if (!allowed) duplicates.push({ name, ids });
+    }
+    if (duplicates.length) {
+        v.failed('shapes/interactive-names-unique', { problem: 'two or more interactive nodes share one accessible name — a screen reader cannot tell them apart (N30)', duplicates: duplicates.slice(0, 8) });
+    } else {
+        v.passed('shapes/interactive-names-unique', `${byName.size} distinct interactive name(s) (N30)`);
     }
 
     // --- one-tool-per-actionable (N13) + tools-carry-inputschema (N17) ---

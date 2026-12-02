@@ -18,7 +18,7 @@ package is plain ESM. Node >= 18.
 ## Layout
 
 ```
-bin/gamestruct.mjs        the CLI (check, doctor, tui, version, help)
+bin/gamestruct.mjs        the CLI (check, audit, doctor, tui, version, help)
 lib/roles.mjs             role + action vocabulary (ARIA-aligned)
 lib/tree.mjs              the semantic tree + stable handles
 lib/events.mjs            the bounded event ring
@@ -34,9 +34,11 @@ lib/adapters/vant.mjs       reference BRAIN adapter
 lib/adapters/webform.mjs    reference NON-GAME adapter (a plain form; the generality receipt)
 lib/adapters/dom.mjs        reference DOM adapter (a live element -> a tree)
 lib/hosts/tui.mjs           the terminal host (the human lane with no pointer)
+lib/audit-runner.mjs      the audit runner over a wire (N31: exit 0/1/2)
 lib/selfcheck.mjs         the self-checks `gamestruct check` runs
 lib/index.mjs             the barrel
 tests/bridgeworks.test.mjs  the suite
+tests/audit-runner.test.mjs  the CLI runner's exit-code contract (N31)
 web/                      the landing (prestruct + Vite + React; gamestruct.creadev.org)
 docs/                     the Jekyll docs (rendered at docs.creadev.org/gamestruct)
 docs/discussions/         the release-post convention (index.md + one announcing-vX.Y.Z.md per release; the file IS the GitHub Discussions post)
@@ -48,7 +50,7 @@ labs/battery.json         the committed self-check contract (gamestruct-battery@
 labs/playtest.mjs         the live play-test harness (a reference brain; drives a running door through all five primitives incl. see)
 labs/TASKS.md             session log (operational history)
 web/scripts/build-status.mjs  the family-status@1 emitter (writes web/public/status.json)
-SPEC.md                   the normative contract (spec revision v1.4, rules N1..N29; N22-N24 = the eyes, N25-N26 = the client transport, N27 = the embedded boundary, N28-N29 = the wire honesty)
+SPEC.md                   the normative contract (spec revision v1.4, rules N1..N31; N22-N24 = the eyes, N25-N26 = the client transport, N27 = the embedded boundary, N28-N29 = the wire honesty, N30-N31 = the audit's name laws and runner)
 DEPLOY.md                 the release runbook (the OIDC release ladder; the 0.9.0 bootstrap + phone lane as history)
 site.config.js            the site identity (see below)
 ```
@@ -62,7 +64,8 @@ site.config.js            the site identity (see below)
 3. **The spec is normative.** If code and `SPEC.md` disagree, the code is the
    bug — or the spec needs a numbered rule change in the SAME commit.
 4. **Every rule has a test.** A new N-rule in SPEC.md needs a matching
-   assertion in `tests/bridgeworks.test.mjs`. `npm test` is the gate.
+   assertion in the suite (`tests/bridgeworks.test.mjs`, or a dedicated file
+   when the rule binds a new surface). `npm test` is the gate.
 5. **Honesty over convenience.** A refusal is `{ ok:false, reason }`, never a
    throw across the boundary, never a silent no-op (SPEC N21).
 6. **The two lanes never diverge.** If a handle is actionable in one lane it

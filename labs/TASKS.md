@@ -575,3 +575,38 @@ is a separate step.
 lib's with nothing asserting the two sets were equal. The set is now exported
 and `tests/packs.test.mjs` compares it with `lib/roles.mjs` - the same drift
 class that dropped `option` from the tree.
+
+## 2026-12-02b — issues #53, #54, #48
+
+Picked up the open issue queue. #53 (audit name laws) and #54 (the audit
+runner) landed together because the runner is the audit's CI surface; #48 was
+already fixed in-tree.
+
+**#53 — three checks, on by default.** `human.audit` now flags `glyph-name`
+(1-2 chars unless a two-letter word, or punctuation-only), `placeholder-name`
+(`@Button@463/464`, `Button2`, `Label5`) and `duplicate-name` (two interactive
+nodes, one name; each failure names the partner). A deliberate pair is allowed
+only by exact handles (`allowDuplicates`). `auditNodes(nodes)` exposes the same
+law for a plain snapshot. SPEC N30, including the note that a stale name is not
+statically detectable. The `bridge-shapes` pack gains the two name checks and
+an adversarial `hud/` fixture (11 glyph toggles, a "Say" pair, a placeholder)
+whose only defect is its names; a parity test compares the pack's predicate
+copies with `lib/profiles/human.mjs`.
+
+**#54 — the runner.** `lib/audit-runner.mjs` (`runAudit`) and `gamestruct
+audit` drive HTTP (`--door`), embedded (`--embedded`), and in-process surfaces
+with the same `auditNodes`; `--json`, `--wait-for`, `--map-nodes`,
+`--allow-duplicate`, and exit 0/1/2. SPEC N31. `tests/audit-runner.test.mjs`
+spawns the published CLI for the exit-code contract, including an embedded
+facade built from `createDoor` + `createFacade` (no browser) and a world door
+folded with `--map-nodes`.
+
+**#48 — already fixed.** `.github/dependabot.yml` carries `update-types:
+[minor, patch]` on the `github-actions` group; closed with a pointer.
+
+**Not done.** #52 (adopt eyestruct as the one capture adapter) needs the
+`eyestruct` package and a capture lane; out of scope for this session and left
+open with its acceptance list intact.
+
+Gate: `npm test` 117 + 37 pass; `npm run check` 28 selfchecks, packs 7 rows,
+lint + conformance 10/10; status.json written. Guards mutation-checked.
