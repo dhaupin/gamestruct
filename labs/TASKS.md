@@ -727,7 +727,11 @@ Chromium's own accessibility tree (role + name, no mismatches), the MCP SDK
 against `gamestruct mcp` over stdio, and 460 parallel primitives against one
 door. Harnesses: labs/qc-browser-dom.mjs, qc-browser-lane.mjs, qc-mcp-sdk.mjs,
 qc-load.mjs (need playwright / the SDK; not in npm test).
-Tests 203 + 37, selfcheck 35, packs 10/10. Known limitation, documented in
+Round 7 (the eyes + the ring under real size): a real Chromium screenshot
+round-tripped through the data: eyes, which showed the ring retaining every
+capture (256 x 2 MiB = ~512 MiB) and re-serializing it on every poll. A see
+event is a summary now, and RING_DETAIL_MAX bounds any entry by size (N24b).
+Tests 205 + 37, selfcheck 35, packs 10/10. Known limitation, documented in
 N35: the approval DECISION surface is the host's (the contract carries the
 refusal + event; the bridge invents no node for a decision it does not own).
 Also: a world-specific *computed* predicate (`hp_below`) stays door-side; over

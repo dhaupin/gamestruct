@@ -144,7 +144,18 @@ canvas) MAY expose a fifth primitive:
   truncated and never silently re-encoded.
 - **N24 (seeing is an event)** — a successful `see` MUST record an event on the
   ring, so the human lane's live region and the agent lane's cursor observe it
-  rather than it being a silent side effect.
+  rather than it being a silent side effect. The event carries a SUMMARY of the
+  capture (mime, path, size, label), never the pixels: a `data:` payload can be
+  2 MiB (N23) and the ring keeps 256 entries, so retaining payloads would cost
+  half a gigabyte and re-serialize it on every `events` poll.
+- **N24b (the ring is bounded by SIZE, not only by count)** — a ring entry MUST
+  be bounded (`RING_DETAIL_MAX`, 4096 characters of JSON). Over budget, an
+  entry keeps its primitives, cuts a long string with a named marker
+  (`…(<n> chars)`), summarizes nested values, and sets `_truncated: true` with
+  the original `_length`. A ring bounded only by capacity is not bounded: 256
+  entries of a 1 MiB value are 256 MiB, and every poll re-serializes them. The
+  full value is always readable from `observe()`; the ring is the notification,
+  not the store.
 - **N29 (capabilities travel)** — `observe` MUST report whether the surface
   has eyes (`canSee: boolean`), and a remote client MUST NOT advertise a `see`
   tool for a door that reports it has none. This is N22 extended across a

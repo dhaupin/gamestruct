@@ -583,3 +583,39 @@ test('client: the default fetch is bound (a browser throws "Illegal invocation")
         globalThis.fetch = realFetch;
     }
 });
+
+// ---- round 7: the eyes and the ring under real bytes ----------------------
+
+test('ring: an entry is bounded by size, not only by count', async () => {
+    const { EventRing, RING_DETAIL_MAX } = await import('../lib/events.mjs');
+    const ring = new EventRing(4);
+    ring.change('ui:t', 'value', 'x'.repeat(900000));
+    const entry = ring.since(-1)[0];
+    assert.ok(JSON.stringify(entry.detail).length < RING_DETAIL_MAX, 'a 900 KB value must not live in the ring');
+    assert.equal(entry.detail._truncated, true);
+    assert.equal(entry.detail._length, 900060);
+    assert.equal(entry.detail.id, 'ui:t', 'the primitives survive');
+    assert.match(entry.detail.value, /chars\)$/);
+
+    ring.announce('short one');
+    assert.equal(ring.since(-1)[1].detail.text, 'short one', 'a small entry is untouched');
+    assert.equal(ring.since(-1)[1].detail._truncated, undefined);
+});
+
+test('see: the event carries a summary, never the pixels', async () => {
+    const { Bridge } = await import('../lib/bridge.mjs');
+    const payload = Buffer.alloc(4096, 7).toString('base64');
+    const bridge = new Bridge({
+        name: 'eyed',
+        see: async () => ({ ok: true, url: 'data:image/png;base64,' + payload, width: 10, height: 10, bytes: 4096 }),
+    });
+    const res = await bridge.see({ label: 'shot' });
+    assert.equal(res.ok, true);
+    assert.equal(res.url, 'data:image/png;base64,' + payload, 'the CALLER still gets the pixels');
+    const event = bridge.events(-1).events.find((e) => e.detail && e.detail.field === 'see');
+    assert.ok(event, 'seeing is an event (N24)');
+    assert.ok(!JSON.stringify(event).includes(payload.slice(0, 32)), 'the ring must not retain the payload');
+    assert.match(event.detail.url, /data url/);
+    assert.equal(event.detail.bytes, 4096);
+    assert.equal(event.detail.label, 'shot');
+});

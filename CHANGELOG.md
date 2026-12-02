@@ -47,6 +47,25 @@ a regression test in `tests/qc-edges.test.mjs`.
   refused by name, and `bundle-embedded --out` to an unwritable path is a
   clean exit 2 instead of a stack trace.
 
+Round 7 (the eyes under real bytes, the ring under real size):
+
+- **The ring retained every capture.** A `data:` descriptor can be 2 MiB
+  (N23) and the ring keeps 256 entries, so 256 `see` calls retained ~512 MiB,
+  and every `events` poll re-serialized all of it onto the wire. A `see` event
+  carries a SUMMARY now (mime, path, size, label), never the pixels - the
+  caller still gets the full descriptor from the `see` response.
+- **The ring was bounded by count, not by size.** A 900 KB `set_value` put 900
+  KB into an event, so 256 of them were 230 MB. `RING_DETAIL_MAX` (4096 chars)
+  bounds each entry: primitives survive, a long string is cut with a named
+  marker (`…(900000 chars)`), nested values are summarized, and `_truncated` /
+  `_length` say so. `observe()` remains the truth; the ring is the
+  notification (N24b).
+- A `see` result now echoes the caller's `label` when the capture fn omits it,
+  so the event is self-describing.
+
+Verified with a REAL Chromium screenshot: the `data:` round-trip returns the
+identical PNG bytes, and 257 captures retain 0.0 MiB in the ring.
+
 Round 6 (the real thing: Chromium, the MCP SDK, load):
 
 The first five rounds read the code and drove it in Node. This round ran it
