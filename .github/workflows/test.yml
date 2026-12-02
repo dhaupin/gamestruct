@@ -71,7 +71,7 @@ jobs:
       # own ratify lane); this battery only refuses drift. Issue #35.
       - name: Install eyestruct (pinned, parked until labs/.eyes lands)
         if: ${{ hashFiles('labs/.eyes/manifest.yml') != '' }}
-        run: npm install --no-save --no-audit --no-fund eyestruct@1.1.0
+        run: npm install --no-save --no-audit --no-fund eyestruct@1.4.0
 
       - name: Eyestruct gate (visual memory)
         if: ${{ hashFiles('labs/.eyes/manifest.yml') != '' }}
