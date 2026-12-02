@@ -798,3 +798,28 @@ Also found: `tests/rules-index.test.mjs` (house rule 4) was not in the
 Gates: `npm test` 234 + 37, `npm run check` green, `npm run doctor` clean.
 SPEC v1.8 records the contract side (N38 + seven tightened rules).
 
+
+### 2026-12-02 - session: the second pass (a row is not a control, a blind world still perceives)
+
+The follow-up pass, driven by what the reference world actually does rather
+than by the happy path:
+
+- **the audit failed a correct world.** `listitem` sat in the interactive set,
+  so every `actions: []` row was reported as "declares no action" - the live
+  party list produced two failures on a world that is right, and N8 (v1.5)
+  calls an empty array lawful. The check now applies to CONTROLS
+  (`CONTROL_ROLES` / `isControlRole` exported); a dead button still fails.
+- **a headless world's eyes were thrown away.** The Synmergia door answers
+  `see` with a labeled perception tree (`mode: "structure"`) and gamestruct
+  refused it for naming no path/url. **N39** makes it a lawful capture:
+  labeled, entries required, never stamped as an image mime, summarized on the
+  ring by counts.
+- **the battery grew 35 -> 41**: removal totality, snapshot isolation, the
+  audit split, the N36 ceilings, the wide ring detail, the headless capture.
+- **synmergia PR #214** (feat/gamestruct-1.6): the door now advertises
+  `canSee` + `predicates`, refuses an unknown predicate key by name (400), and
+  evaluates the core keys (`handle_present`, `handle_absent`, `text_contains`,
+  `value_equals`, `summary`); re-pinned to the 1.6.0 tree with `bun.lock` and
+  the regenerated embedded bundle.
+
+Gates: `npm test` 240 + 37, `npm run check` 41 checks, version-truth PASS.
