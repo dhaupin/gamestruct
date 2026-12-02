@@ -16,11 +16,14 @@ import { fileURLToPath } from 'node:url';
 
 import { rowsToTree, buildSurface, treeFromNodes } from '../lib/surface.mjs';
 import { Bridge } from '../lib/bridge.mjs';
+import { Tree } from '../lib/tree.mjs';
+import { render } from '../lib/profiles/human.mjs';
 import { ROLES, ACTIONS, defaultAction } from '../lib/roles.mjs';
 import { runStdio } from '../lib/mcp-stdio.mjs';
+import { createHandler as createHttpHandler } from '../lib/bindings/http.mjs';
 import { predicateKeys } from '../lib/predicates.mjs';
 import { audit } from '../lib/profiles/human.mjs';
-import { toolCatalog } from '../lib/profiles/agent.mjs';
+import { toolCatalog, toolCall } from '../lib/profiles/agent.mjs';
 import { GODOT_KINDS } from '../lib/presets/godot.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -289,4 +292,152 @@ test('parity: a folded door serves the SAME actionable set to both lanes over HT
         server.closeAllConnections();
         await new Promise((resolve) => server.close(resolve));
     }
+});
+
+// ---- round 3: the wire, the tools, the tree, the embedded boundary --------
+
+test('tools: a tool name is injective, stable, and capped at MCP length', async () => {
+    const { toolName } = await import('../lib/profiles/agent.mjs');
+    const handles = ['ui:start', 'ui:a-b', 'ui:a b', 'ui:a/b', 'ui:a_3a_b', 'ui:A/B'];
+    const names = handles.map(toolName);
+    assert.equal(new Set(names).size, handles.length, 'two handles must never share a tool');
+    assert.equal(toolName('ui:start'), toolName('ui:start'), 'stable');
+    assert.equal(toolName('ui:start'), 'act__ui_3a_start');
+
+    const long = 'ui:' + Array.from({ length: 12 }, (_, i) => 'Segment' + i).join('/');
+    assert.ok(toolName(long).length <= 64, 'MCP caps a tool name at 64 chars');
+    assert.notEqual(toolName(long), toolName(long + 'X'), 'a capped name stays unique');
+});
+
+test('tools: a call lands on the handle it names, and a null args object refuses', async () => {
+    const bridge = new Bridge({ name: 'x' });
+    bridge.tree.add(null, { id: 'ui:a-b', role: ROLES.BUTTON, name: 'Dash' });
+    bridge.tree.add(null, { id: 'ui:a b', role: ROLES.BUTTON, name: 'Space' });
+    bridge.on('ui:a-b', { activate: () => 'dash' });
+    bridge.on('ui:a b', { activate: () => 'space' });
+    const { toolName } = await import('../lib/profiles/agent.mjs');
+
+    const res = await toolCall(bridge, toolName('ui:a b'));
+    assert.equal(res.detail, 'space', 'not the neighbouring control');
+    assert.equal((await toolCall(bridge, 'ui:a-b', null)).detail, 'dash');
+});
+
+test('http: a malformed query escape is a bad request, not a crash', async () => {
+    const bridge = new Bridge({ name: 'x' });
+    const res = await createHttpHandler(bridge)({ method: 'GET', url: '/events?since=%zz', headers: {} });
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body.events, []);
+});
+
+test('http: the wire is bounded (body, wait, serializable result)', async () => {
+    const bridge = new Bridge({ name: 'x' });
+    bridge.tree.add(null, { id: 'ui:a', role: ROLES.BUTTON, name: 'A' });
+    const circular = {};
+    circular.self = circular;
+    bridge.on('ui:a', { activate: () => circular });
+    const handle = createHttpHandler(bridge);
+
+    const big = await handle({ method: 'POST', url: '/act', headers: {}, body: JSON.stringify({ id: 'ui:a', value: 'x'.repeat(2 * 1024 * 1024) }) });
+    assert.equal(big.status, 413);
+
+    const longWait = await handle({ method: 'POST', url: '/wait_for', headers: {}, body: { predicate: { surface: 'nope' }, timeoutMs: 1e12 } });
+    assert.equal(longWait.status, 400, 'a client may not pin the event loop');
+
+    const round = await handle({ method: 'POST', url: '/act', headers: {}, body: { id: 'ui:a' } });
+    assert.equal(round.status, 500);
+    assert.equal(round.body.ok, false);
+    assert.doesNotThrow(() => JSON.stringify(round.body), 'the host can always serialize the refusal');
+});
+
+test('human lane: a node with no verbs is not a tab stop (both lanes agree)', async () => {
+    const bridge = new Bridge({ name: 'x' });
+    bridge.tree.add(null, { id: 'ui:ro', role: ROLES.BUTTON, name: 'Read only', actions: [] });
+    const rec = render(bridge).nodes.find((n) => n.id === 'ui:ro');
+    assert.equal(rec.focusable, false);
+    assert.deepEqual(render(bridge).focusOrder, []);
+    assert.equal(toolCatalog(bridge).length, 0);
+});
+
+test('embedded: an async act is refused by name, not stringified to {}', async () => {
+    const { createDoor } = await import('../lib/bindings/embedded.mjs');
+    const bridge = new Bridge({ name: 'x' });
+    bridge.tree.add(null, { id: 'ui:a', role: ROLES.BUTTON, name: 'A' });
+    bridge.on('ui:a', { activate: async () => 'later' });
+    const out = JSON.parse(createDoor(bridge).act('{"id":"ui:a"}'));
+    assert.equal(out.ok, false);
+    assert.match(out.reason, /synchronous/);
+});
+
+test('embedded: the facade evaluates the shared vocabulary, and a throwing predicate refuses', async () => {
+    const { createDoor, createFacade } = await import('../lib/bindings/embedded.mjs');
+    const bridge = new Bridge({ name: 'x' });
+    bridge.tree.add(null, { id: 'ui:a', role: ROLES.BUTTON, name: 'A' });
+    const door = createDoor(bridge);
+    let published = null;
+    let polls = 0;
+    const facade = createFacade({
+        callbacks: {
+            observe: () => { polls += 1; if (polls === 3) bridge.ring.announce('saved'); published = door.observe(); },
+            events: (payload) => { published = door.events(payload); },
+        },
+        read: () => published,
+        clear: () => { published = null; },
+    });
+
+    assert.equal((await facade.waitFor({ handle_present: 'ui:a' }, 200, { step: 10 })).ok, true);
+    assert.equal((await facade.waitFor({ event: 'announce' }, 400, { step: 10 })).ok, true, 'event reads the host ring');
+
+    const thrown = await facade.waitFor(() => { throw new Error('boom'); }, 50, { step: 10 });
+    assert.equal(thrown.ok, false);
+    assert.match(thrown.reason, /boom/);
+});
+
+test('tree: a deep tree lists without a stack overflow', () => {
+    const tree = new Tree({ id: 'root', role: ROLES.REGION, name: 'x' });
+    let parent = 'root';
+    for (let i = 0; i < 8000; i += 1) {
+        const id = 'n' + i;
+        tree.add(parent, { id, role: ROLES.GROUP, name: '' });
+        parent = id;
+    }
+    assert.equal(tree.list().length, 8001);
+});
+
+test('tree: a corrupted children cycle does not hang the walk', () => {
+    const tree = new Tree({ id: 'root', role: ROLES.REGION, name: 'x' });
+    tree.add(null, { id: 'a', role: ROLES.GROUP, name: 'A' });
+    tree.get('a').children.push('root');
+    assert.equal(tree.list().length, 2, 'the walk visits each node once');
+});
+
+test('bundle: module-only syntax is refused, never shipped as a broken IIFE', async () => {
+    const { bundleEmbedded } = await import('../lib/bundle.mjs');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-bundle-'));
+    try {
+        fs.writeFileSync(path.join(dir, 'meta.mjs'), 'export const here = import.meta.url;\n');
+        assert.throws(() => bundleEmbedded({ entry: path.join(dir, 'meta.mjs') }), /import\.meta|dynamic import/);
+
+        fs.writeFileSync(path.join(dir, 'dyn.mjs'), 'export const later = () => import("./x.mjs");\n');
+        assert.throws(() => bundleEmbedded({ entry: path.join(dir, 'dyn.mjs') }), /import\.meta|dynamic import/);
+
+        fs.writeFileSync(path.join(dir, 'ok.mjs'), 'export const ok = 1;\n');
+        assert.match(bundleEmbedded({ entry: path.join(dir, 'ok.mjs') }), /const ok = 1/);
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test('embedded: a non-object publish and a circular payload are refusals', async () => {
+    const { createFacade } = await import('../lib/bindings/embedded.mjs');
+    const scalar = createFacade({ callbacks: { observe: () => {} }, read: () => '42', clear: () => {} });
+    const out = scalar.observe();
+    assert.equal(out.ok, false);
+    assert.match(out.reason, /non-object/);
+
+    const circular = {};
+    circular.self = circular;
+    const facade = createFacade({ callbacks: { act: () => {} }, read: () => '{"ok":true}', clear: () => {} });
+    const res = facade.act('ui:a', 'activate', circular);
+    assert.equal(res.ok, false);
+    assert.match(res.reason, /not JSON-serializable/);
 });

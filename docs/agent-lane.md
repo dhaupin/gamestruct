@@ -22,7 +22,7 @@ import { agent } from 'gamestruct'
 
 agent.toolCatalog(bridge)
 // [
-//   { name: 'act__ui__start',
+//   { name: 'act__ui_3a_start',
 //     description: 'Perform "activate" on button "Start game"',
 //     inputSchema: { properties: { verb: { enum: ['activate'], default: 'activate' } } },
 //     _handle: 'ui:start' },
@@ -72,10 +72,13 @@ agent.affordances(bridge)
 ## toolCall(bridge, name, args)
 
 Dispatch an MCP `tools/call` onto the bridge. Accepts either the tool name
-(`act__ui__start`) or the raw handle (`ui:start`).
+(`act__ui_3a_start`) or the raw handle (`ui:start`). The name is INJECTIVE:
+every non-alphanumeric character of the handle becomes `_<hex>_`, so two
+handles can never share a tool (and a long handle is capped at MCP's 64
+characters with a stable hash suffix).
 
 ```js
-agent.toolCall(bridge, 'act__ui__start', { verb: 'activate' })
+agent.toolCall(bridge, 'act__ui_3a_start', { verb: 'activate' })
 // { ok: true, id: 'ui:start', verb: 'activate' }
 ```
 

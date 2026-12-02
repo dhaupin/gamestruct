@@ -151,12 +151,12 @@ test('agent lane: one tool per actionable node with an inputSchema', () => {
 });
 
 test('agent lane: tool name slugs a handle', () => {
-    assert.equal(agent.toolName('ui:start'), 'act__ui__start');
+    assert.equal(agent.toolName('ui:start'), 'act__ui_3a_start');
 });
 
 test('agent lane: toolCall routes back to act()', async () => {
     const b = demo();
-    const res = await agent.toolCall(b, 'act__ui__mute', {});
+    const res = await agent.toolCall(b, 'act__ui_3a_mute', {});
     assert.equal(res.ok, true);
     assert.equal(res.id, 'ui:mute');
 });

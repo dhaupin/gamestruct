@@ -31,9 +31,9 @@ npx gamestruct doctor
 focus order: ui:start -> ui:volume -> ui:mute
 
 === AGENT LANE (what an MCP client auto-wires) ===
-  act__ui__start  - Perform "activate" on button "Start game"
-  act__ui__volume  - Perform "set_value" on slider "Volume" (current: 50)
-  act__ui__mute  - Perform "activate" on checkbox "Mute"
+  act__ui_3a_start  - Perform "activate" on button "Start game"
+  act__ui_3a_volume  - Perform "set_value" on slider "Volume" (current: 50)
+  act__ui_3a_mute  - Perform "activate" on checkbox "Mute"
 
 a11y audit: clean
 ```

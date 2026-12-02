@@ -47,6 +47,36 @@ a regression test in `tests/qc-edges.test.mjs`.
   refused by name, and `bundle-embedded --out` to an unwritable path is a
   clean exit 2 instead of a stack trace.
 
+Round 3 (the wire, the tools, the tree, the embedded boundary):
+
+- **A tool name was not injective.** `ui:a-b`, `ui:a b` and `ui:a/b` all became
+  `act__ui__a__b`, so a client asking for "Space" acted on "Dash". Every
+  non-alphanumeric is `_<hex>_` now (`ui:start` -> `act__ui_3a_start`), which is
+  reversible, and a name over MCP's 64-char ceiling keeps a stable hash suffix
+  instead of being rejected by the client.
+- **`toolCall(bridge, name, null)` threw** (`args.verb` on null) instead of
+  refusing. A JSON-RPC `arguments: null` is legal.
+- **A malformed query escape (`?since=%zz`) took the route down**: an
+  uncaught `URIError`. It is a bad query, not a crash.
+- **The wire had no ceilings.** A 2 MiB body was parsed and a `wait_for` of
+  `1e12` ms would hold the loop for years. `MAX_BODY` (1 MiB -> 413) and
+  `MAX_WAIT_MS` (60 s -> 400) are refused by name now (N16b).
+- **A circular act result hung the request**: the binding answered 200 with a
+  body the host could not stringify. It is a named 500 now; the stdio bridge
+  answers `-32603` instead of killing the session.
+- **A node with no verbs was focusable.** `actions: []` is a read-only node
+  (N8), so it is not a tab stop: `focusable` and `focusOrder` now agree with
+  the tool catalog, and the parity law is exact.
+- **An async act over the embedded boundary returned `{}`.** A promise
+  stringifies to an empty object, so the caller believed a silent no-op. It is
+  a named refusal (N27). The facade's `wait_for` also evaluates the shared
+  vocabulary now (`event` included, through the host's own `events`), and a
+  throwing predicate is a refusal, not a rejection.
+- **`Tree.walk` was recursive**: an 8000-deep path overflowed the stack and
+  `observe()` threw. It is iterative and cycle-safe.
+- **`bundle-embedded` would ship `import.meta` / a dynamic `import()`** into a
+  classic script - a SyntaxError the moment it loaded. Both are refused.
+
 Round 2 (consistency, usability, the whole lane):
 
 - **The MCP bridge dropped the door's own scalar fields**, so `observe`

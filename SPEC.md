@@ -278,7 +278,10 @@ explicit source (`aria-label`, `aria-labelledby`, `alt`, `title`, a
 - **N8** — an interactive node MUST declare at least one action (the default
   for its role, if the door names none). An EXPLICIT empty array is the one
   lawful exception: it says the node is described but not operable (a name in
-  a read-only list), and `act` MUST refuse it (N2).
+  a read-only list), and `act` MUST refuse it (N2). Such a node MUST NOT be
+  focusable: the human lane's tab order and the agent lane's tool list are the
+  SAME set, so a declared-no-verbs node is a reading stop, never a dead tab
+  stop.
 - **N9** — a node's `actions` is the *complete* set it accepts; `act` with
   any other verb is refused.
 
@@ -372,8 +375,12 @@ Godot kind table. A host that already emits a tree never calls them.
 
 - **N13** — there MUST be exactly one tool per actionable (non-disabled, has
   actions) node. The tool's `inputSchema.properties.verb.enum` MUST equal the
-  node's `actions`.
+  node's `actions`. A tool NAME MUST be a stable, INJECTIVE function of the
+  handle and at most 64 characters (an MCP client may reject a list over one
+  long name). A sanitizer that maps two handles onto one name is a defect: a
+  client asking for one control would act on the other.
 - **N14** — `toolCall(bridge, name, args)` MUST dispatch onto the same `act`
+  (and MUST refuse an ambiguous name rather than pick one)
   the human lane uses. There is no second code path.
 - **N15** — `toolName(handle)` MUST be a deterministic, MCP-safe slug, so a
   client can round-trip a handle.
@@ -395,6 +402,13 @@ A binding is transport only; it never invents state.
 
 - **N16** — when a token is configured, every route except `/health` MUST be
   refused with `401` unless the request carries it. Fail closed.
+- **N16b (the wire is bounded)** — the HTTP binding MUST refuse a request body
+  over its declared ceiling (`MAX_BODY`, 1 MiB) with `413`, and a `wait_for`
+  over its declared ceiling (`MAX_WAIT_MS`, 60 s) with `400`, both by name: a
+  wire client must not be able to pin a door's memory or its event loop. A
+  result no serializer can carry MUST be refused by name (`500`), never left
+  for the host to throw on - an unserializable body used to leave the request
+  open with no response.
 
 ### 7.2 MCP (JSON-RPC 2.0)
 
@@ -436,6 +450,11 @@ the facade reads the side channel back in the SAME turn — no await, no race.
   callback, an empty publish, or unparseable text MUST be an honest
   `{ ok:false, reason }` refusal (N2/N21), never a throw into the client's
   loop.
+  An ASYNC act handler MUST be refused by name at the boundary (a promise
+  stringifies to `{}`, so a caller would read an empty object and believe a
+  silent no-op). The client facade's `wait_for` MUST evaluate the SAME
+  predicate vocabulary as every other door (N34), including `event` through
+  the host's own `events` callback.
   A stateful side channel MUST be invalidated before each invoke, not
   compared after it: it holds the last publish until the next overwrites it,
   so a callback that dies without publishing would otherwise hand back the

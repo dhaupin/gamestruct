@@ -49,7 +49,7 @@ direct methods. Protocol version `2024-11-05`.
 const mcp = bindings.mcp.createHandler(bridge)
 await mcp({ id: 1, method: 'initialize' })
 await mcp({ id: 2, method: 'tools/list' })     // carries each tool's inputSchema
-await mcp({ id: 3, method: 'tools/call', params: { name: 'act__ui__start', arguments: { verb: 'activate' } } })
+await mcp({ id: 3, method: 'tools/call', params: { name: 'act__ui_3a_start', arguments: { verb: 'activate' } } })
 await mcp({ id: 4, method: 'tools/call', params: { name: 'see', arguments: { label: 'boot' } } })
 ```
 
