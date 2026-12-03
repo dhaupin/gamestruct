@@ -840,3 +840,8 @@ Gates: `npm test` 240 + 37, `npm run check` 41 checks, version-truth PASS.
   (Sync staging to main, test, Deploy Docs). The post is live.
 - The index row does NOT claim npm: the `v1.6.0` tag is what publishes. Flip it
   to "on npm" once `npm view gamestruct version` answers 1.6.0.
+- **1.6.0 is on npm.** The `v1.6.0` tag drove the ladder end-to-end: publish
+  (OIDC, 18 s), release (the GH release body extracted from the changelog, the
+  served tarball attached, 5m26s), verify (registry `latest` == 1.6.0, the
+  tarball's sha512 == the registry integrity, provenance present, the pack
+  ladder on the served bytes, 10 s). The index row now says "on npm".
