@@ -829,3 +829,14 @@ than by the happy path:
   validate where the wait is accepted, not where it is evaluated.
 
 Gates: `npm test` 240 + 37, `npm run check` 41 checks, version-truth PASS.
+
+### 2026-12-03 - session: 1.6.0 promoted (staging -> main)
+
+- The 1.6.0 post caught up with what shipped: ten rounds, ~fifty defects, the
+  second reading's nine, the pass against a correct world (N8 audit split),
+  N39 (a blind surface perceives), SPEC v1.8 / N1-N39, 240 + 37 and a 41-check
+  battery. Receipts line and front matter corrected with it.
+- `staging` fast-forwarded to `main` (44 commits); main's three workflows green
+  (Sync staging to main, test, Deploy Docs). The post is live.
+- The index row does NOT claim npm: the `v1.6.0` tag is what publishes. Flip it
+  to "on npm" once `npm view gamestruct version` answers 1.6.0.
