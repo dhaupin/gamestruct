@@ -234,6 +234,73 @@ test('the bundle drives a host behind the boundary (observe + act)', () => {
     assert.equal(facade.events(-1).ok, false);
 });
 
+test('the bundle carries the eyes: see decodes the host text across the boundary', async () => {
+    const text = bundleEmbedded();
+    const ctx = { globalThis: {} };
+    vm.createContext(ctx);
+    vm.runInContext(text, ctx);
+    const api = ctx.globalThis.GamestructEmbedded;
+
+    const channel = { value: '' };
+    const shot = { ok: true, mode: 'image', width: 2, height: 2, bytes: 68, base64: 'iVBORw0KGgo=' };
+    const asked = [];
+    // A sighted host: the capture is published on the side channel as TEXT,
+    // the same law as observe/act -- the boundary never hands back an object.
+    const facade = api.createFacade({
+        callbacks: {
+            see: (opts) => {
+                asked.push(JSON.parse(opts));
+                channel.value = JSON.stringify(shot);
+            },
+        },
+        read: () => channel.value,
+        clear: () => { channel.value = ''; },
+    });
+
+    assert.equal(facade.canSee, true, 'a host with the hook advertises eyes');
+    const got = await facade.see({ label: 'probe' });
+    assert.deepEqual(asked, [{ label: 'probe' }], 'the options cross as JSON text');
+    assert.equal(typeof got, 'object', 'the descriptor is decoded, never handed back as text');
+    assert.equal(got.base64, shot.base64, 'the pixels survive the boundary');
+    assert.equal(got.mode, 'image');
+
+    // A same-process host may hand the JSON straight back instead of publishing.
+    const direct = api.createFacade({
+        callbacks: { see: () => JSON.stringify(shot) },
+        read: () => '',
+    });
+    assert.equal((await direct.see()).base64, shot.base64, 'a returned string decodes too');
+});
+
+test('the bundle refuses a blind or malformed capture, never a fake frame', async () => {
+    const text = bundleEmbedded();
+    const ctx = { globalThis: {} };
+    vm.createContext(ctx);
+    vm.runInContext(text, ctx);
+    const api = ctx.globalThis.GamestructEmbedded;
+
+    const channel = { value: '' };
+    const blind = api.createFacade({
+        callbacks: { observe: () => { channel.value = JSON.stringify({ ok: true, nodes: [] }); } },
+        read: () => channel.value,
+        clear: () => { channel.value = ''; },
+    });
+    assert.equal(blind.canSee, false, 'no hook is no eyes');
+    const refused = await blind.see();
+    assert.equal(refused.ok, false);
+    assert.match(refused.reason, /no eyes/, 'and the refusal names the reason');
+    assert.equal(refused.base64, undefined, 'no pixels are invented');
+
+    const broken = api.createFacade({
+        callbacks: { see: () => { channel.value = 'not json at all'; } },
+        read: () => channel.value,
+        clear: () => { channel.value = ''; },
+    });
+    const malformed = await broken.see();
+    assert.equal(malformed.ok, false, 'malformed text is a refusal, not a success');
+    assert.match(malformed.reason, /malformed JSON/);
+});
+
 test('the bundle refuses module syntax it cannot carry (never a silent drop)', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-bundle-'));
     try {
