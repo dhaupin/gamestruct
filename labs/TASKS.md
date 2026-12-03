@@ -821,5 +821,11 @@ than by the happy path:
   evaluates the core keys (`handle_present`, `handle_absent`, `text_contains`,
   `value_equals`, `summary`); re-pinned to the 1.6.0 tree with `bun.lock` and
   the regenerated embedded bundle.
+  CI caught the useful part: the door's wire path **parks** a wait in `_waits`
+  and ticks it, so it never enters `wait_for()` -- an unknown key sat out the
+  whole timeout and answered 408. The guard now runs at ACCEPT time, in one
+  helper both paths call, and a refused predicate carries `kind: bad_request`
+  so the door answers 400. Worth remembering for any host that parks waits:
+  validate where the wait is accepted, not where it is evaluated.
 
 Gates: `npm test` 240 + 37, `npm run check` 41 checks, version-truth PASS.
