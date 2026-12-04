@@ -11,7 +11,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildSurface, rowsToTree, rowsToNodes, bridgeFromNodes, treeFromNodes } from '../lib/surface.mjs';
+import { buildSurface, rowsToTree, rowsToNodes, bridgeFromNodes, treeFromNodes, surfaceNodes } from '../lib/surface.mjs';
 import { GODOT_KINDS } from '../lib/presets/godot.mjs';
 import { ROLES, ACTIONS } from '../lib/roles.mjs';
 import { human, agent } from '../lib/index.mjs';
@@ -172,4 +172,22 @@ test('rowsToNodes / bridgeFromNodes round-trip the tree (the wire shape)', () =>
     // An orphan attaches to the root rather than vanishing.
     const orphan = treeFromNodes([{ id: 'root', role: ROLES.REGION, name: 'r' }, { id: 'ui:lost', role: ROLES.BUTTON, name: 'Lost', parent: 'gone' }]);
     assert.equal(orphan.get('ui:lost').parent, 'root');
+});
+
+test('surfaceNodes: one resolver, in order mapNodes, nodes, rows', () => {
+    const rows = [{ id: 'ui:HUD/Start', kind: 'button', role: 'button', name: 'Start game', actions: ['activate'] }];
+    const nodes = [{ id: 'ui:HUD/Other', role: ROLES.BUTTON, name: 'Other', actions: ['activate'] }];
+
+    // nodes beat rows: a door that serves the explicit contract is not re-folded.
+    assert.deepEqual(surfaceNodes({ nodes, rows }, null), nodes);
+    // rows are folded when nothing else describes the surface.
+    const folded = surfaceNodes({ rows }, null);
+    assert.ok(Array.isArray(folded));
+    assert.ok(folded.some((n) => n.id === 'ui:HUD/Start'));
+    // a host fold wins over both, and a fold that answers nothing falls through.
+    assert.deepEqual(surfaceNodes({ nodes, rows }, () => nodes), nodes);
+    assert.deepEqual(surfaceNodes({ nodes }, () => null), nodes);
+    // no description at all is null, never an empty surface.
+    assert.equal(surfaceNodes({ ok: true, scene: 'Login' }, null), null);
+    assert.equal(surfaceNodes(null, null), null);
 });

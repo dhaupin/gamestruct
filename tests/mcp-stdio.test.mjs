@@ -226,6 +226,31 @@ test('a world door folds through mapNodes (the synmergia shape)', async () => {
     }
 });
 
+test('a rows door is folded for MCP, no mapNodes needed (N32)', async () => {
+    // A v1.5 door describes its whole surface as flat rows. The sidecar used
+    // to answer "the door served no nodes", so an agent could not see a door
+    // that served the BETTER surface (static labels + live regions included).
+    const door = await startRaw((req) => {
+        if (req.url.startsWith('/observe')) {
+            return { body: { ok: true, surface: 'hud', canSee: false, rows: [
+                { id: 'ui:HUD/Start', kind: 'button', role: 'button', name: 'Start game', actions: ['activate'] },
+                { id: 'ui:HUD/Status', kind: 'label', role: 'status', name: 'You are dead', live: true },
+            ] } };
+        }
+        return { body: { ok: true } };
+    });
+    try {
+        const client = new DoorClient({ url: door.url });
+        const handle = createRemoteHandler(client);
+        const list = await handle({ jsonrpc: '2.0', id: 30, method: 'tools/list', params: {} });
+        assert.ok(list.result.tools.some((t) => t._handle === 'ui:HUD/Start'), JSON.stringify(list.result));
+        const obs = await handle({ jsonrpc: '2.0', id: 31, method: 'observe', params: {} });
+        assert.ok(obs.result.nodes.some((n) => n.id === 'ui:HUD/Status' && n.role === 'status'));
+    } finally {
+        await door.close();
+    }
+});
+
 test('the CLI serves a door on stdio (spawned, --map-nodes, --door)', async () => {
     const door = await startRaw((req) => {
         if (req.url.startsWith('/observe')) {

@@ -19,6 +19,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   serves both, and a `--map-nodes` fold still wins over `rows`. No rule moved
   and no host has to change: a door that serves `nodes` sees the identical
   report.
+- **and the same hole was in the client and the MCP sidecar.** `catalog()`,
+  `find()`, `pursueOne()` and `gamestruct mcp` each asked "what is this door's
+  surface?" with their own hand-written ternary, and each answered a rows door
+  with "no nodes". The question now has ONE answer,
+  `surfaceNodes(snap, mapNodes)` in `lib/surface.mjs` (mapNodes fold, then
+  `nodes`, then `rows` folded), and every caller asks it. An agent driving a
+  rows door gets the same tools and the same handles the human lane audits.
 
 ### 2026-12-04 - --map-nodes takes a package specifier
 
