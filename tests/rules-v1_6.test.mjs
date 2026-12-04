@@ -206,6 +206,25 @@ test('N23: a scriptable image type is refused -- an svg is a document, not an im
     assert.equal((await png.see()).ok, true, 'a png data URL still passes');
 });
 
+test('N23: whitespace cannot launder a script or document URL', async () => {
+    // A browser strips leading C0 controls and spaces, and removes tabs and
+    // newlines inside a scheme, so a padded value is still live.
+    for (const url of [
+        ' javascript:alert(1)',
+        '\njavascript:alert(1)',
+        '\tjavascript:alert(1)',
+        'java\nscript:alert(1)',
+        '  data:text/html;base64,PGI+',
+        'data:image/png;base64,AAAA ',
+        'vbscript:msgbox(1)\u0000',
+    ]) {
+        const b = new Bridge({ name: 'x', see: async () => ({ ok: true, url }) });
+        const res = await b.see();
+        assert.equal(res.ok, false, 'refused: ' + JSON.stringify(url));
+        assert.match(res.reason, /whitespace|script|data:image/);
+    }
+});
+
 test('N23: a path descriptor is unchanged (a filesystem host is unaffected)', async () => {
     const b = new Bridge({ name: 'x', see: async () => ({ ok: true, path: '/tmp/frame.png', bytes: 12 }) });
     const res = await b.see();

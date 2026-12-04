@@ -180,7 +180,11 @@ canvas) MAY expose a fifth primitive:
   truncated and never silently re-encoded. A SCRIPTABLE image type is not an
   image: an `image/svg+xml` capture is a document that carries script and
   event handlers, so it MUST be refused by name, exactly as a `javascript:`
-  URL is -- following it would run the world's markup in the client's origin. A boolean option that crossed a
+  URL is -- following it would run the world's markup in the client's origin.
+  A capture URL carries no whitespace of its own: a leading or trailing space,
+  or any C0/DEL control character, MUST be refused rather than trimmed, because
+  a browser strips it before parsing (`" javascript:"` is a script URL) and
+  removes tabs and newlines inside a scheme (`"java\nscript:"` is one too). A boolean option that crossed a
   QUERY STRING MUST be parsed as a boolean: a query carries text, so
   `?full=false` is false, never a truthy `"false"`.
 - **N24 (seeing is an event)** — a successful `see` MUST record an event on the

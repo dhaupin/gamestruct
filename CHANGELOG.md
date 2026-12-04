@@ -17,6 +17,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `svg+xml`, any case) is refused by name and the URL is never handed back.
   Raster captures (png, jpeg, webp, gif, avif, bmp) are unchanged, so a host
   that captures a real frame is conformant exactly as it was.
+- **and whitespace cannot launder one.** The script-URL guard was a prefix
+  test, so `" javascript:alert(1)"`, `"\njavascript:alert(1)"` and
+  `"java\nscript:alert(1)"` all slipped past it -- a browser strips leading
+  controls and removes tabs/newlines inside a scheme, so each of those is a
+  live script URL. A capture URL that carries leading or trailing whitespace,
+  or any C0/DEL character, is now refused by name instead of trimmed.
 
 ## [1.6.0] - 2026-12-02
 

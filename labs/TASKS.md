@@ -888,4 +888,13 @@ parents, unknown parents, an empty list and a 50k chain (90ms).
 `observe()` has no paging by design (N2), so a world past ~10k nodes is
 serializing megabytes on every poll. Not a defect - a ceiling to know about.
 
-**Gates.** 243 + 37 pass, `npm run check` 41, packs 10/10.
+**The second one, found by pressing on the first.** The script-URL guard was a
+prefix test on the raw string, so `" javascript:alert(1)"`, `"\njavascript:..."`,
+`"\tjavascript:..."` and `"java\nscript:alert(1)"` were all accepted, and so was
+`"  data:text/html;base64,..."`. A browser strips leading C0 controls and
+spaces before parsing a URL and removes tabs/newlines inside a scheme, so every
+one of those is live. A capture URL is now refused if it carries leading or
+trailing whitespace or any C0/DEL character -- refused, not trimmed, because
+trimming launders the intent and hides it from the check.
+
+**Gates.** 244 + 37 pass, `npm run check` 41, packs 10/10.
