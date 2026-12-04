@@ -98,7 +98,9 @@ connection can never read as a passing audit.
 
 `--embedded <module>` imports a module exporting either a ready `facade` or
 `{ callbacks, read }` (the embedded binding builds the facade). `--map-nodes
-<module>` folds a world door that serves its own snapshot instead of `nodes`.
+<module>` folds a world door that serves its own snapshot instead of `nodes`;
+a door that serves the v1.5 `rows` shape needs no flag, because the audit
+folds it with the same N32 fold every other client uses.
 `--allow-duplicate a,b` declares one exact duplicate pair (repeatable).
 `--json` prints the report a pipeline reads.
 

@@ -157,6 +157,31 @@ test('see is refused by a blind door and served by a sighted one', async () => {
     }
 });
 
+test('a rows door with eyes keeps them: the see tool survives the fold', async () => {
+    // Rows carry the surface; `canSee` carries the eyes. A fold that dropped
+    // either would leave the agent lane blind on exactly the door that
+    // describes the most surface (N22, N29, N32).
+    const door = await startRaw((req) => {
+        if (req.url.startsWith('/observe')) {
+            return { body: { ok: true, surface: 'hud', canSee: true, rows: [
+                { id: 'ui:HUD/Start', kind: 'button', role: 'button', name: 'Start game', actions: ['activate'] },
+            ] } };
+        }
+        if (req.url.startsWith('/see')) return { body: { ok: true, path: '/tmp/frame.png', bytes: 64 } };
+        return { body: { ok: true } };
+    });
+    try {
+        const handle = createRemoteHandler(new DoorClient({ url: door.url }));
+        const list = await handle({ jsonrpc: '2.0', id: 40, method: 'tools/list', params: {} });
+        assert.ok(list.result.tools.some((t) => /see/.test(t.name)), JSON.stringify(list.result.tools));
+        const shot = await handle({ jsonrpc: '2.0', id: 41, method: 'see', params: {} });
+        assert.equal(shot.result.ok, true);
+        assert.equal(shot.result.path, '/tmp/frame.png');
+    } finally {
+        await door.close();
+    }
+});
+
 test('a dead door answers a named error, never a throw', async () => {
     const handle = createRemoteHandler(new DoorClient({ url: 'http://127.0.0.1:1' }));
     const res = await handle({ jsonrpc: '2.0', id: 10, method: 'tools/list', params: {} });
