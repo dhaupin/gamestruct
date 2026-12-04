@@ -78,7 +78,7 @@
   },
   "devDependencies": {
     "packstruct": "1.1.4",
-    "coreforge": "1.1.1"
+    "coreforge": "1.1.2"
   },
   "repository": {
     "type": "git",
