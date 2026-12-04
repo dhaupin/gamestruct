@@ -91,15 +91,30 @@ gamestruct predicates --json
 
 ## gamestruct tui
 
-Renders the demo surface to the terminal and drives it with keys - the human
-lane on a device with no pointer. `tab` (or `j`/`down`) walks the focus order,
-`enter` runs the focused node's default action (a button activates, a slider
-takes a value), and `q`/`esc` quits. On a TTY it runs interactively; on a pipe
-it prints one frame and exits, so CI can read it.
+Renders a surface to the terminal and drives it with keys - the human lane on a
+device with no pointer. `tab` (or `j`/`down`) walks the focus order, `enter`
+runs the focused node's default action (a button activates, a slider takes a
+value), and `q`/`esc` quits. On a TTY it runs interactively; on a pipe it
+prints one frame and exits, so CI can read it.
+
+With `--door` it renders the DOOR's current surface instead of the built-in
+demo, so a blind user on a text console drives the real world. The frame is
+built with the same resolver every other client uses: a door that serves SPEC
+`nodes`, a world door folded with `--map-nodes`, and a v1.5 `rows` door all
+render identically. `r` re-reads the door, and an act re-reads on its own, so
+the frame is never a snapshot the door has moved past. The focus follows its
+handle when the handle survives.
 
 ```bash
 npx gamestruct tui
+npx gamestruct tui --door http://127.0.0.1:3789
+npx gamestruct tui --door http://127.0.0.1:3789 --map-nodes gamestruct/adapters/synmergia
+npx gamestruct tui --door http://127.0.0.1:3789 --wait-for '{"in_world":true}'
 ```
+
+Exit codes: **0** rendered (or quit), **2** unreachable, or a surface that
+describes nothing (no `nodes`, no `rows`, and no `--map-nodes` fold). A door
+that cannot be read is never a blank screen pretending to be a surface.
 
 ## gamestruct mcp
 

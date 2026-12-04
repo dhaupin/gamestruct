@@ -6,6 +6,30 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### 2026-12-04 - the terminal host can drive a real door
+
+- **`gamestruct tui --door <url>`.** The terminal host rendered only the
+  built-in demo, so a blind user on a text console could drive a toy and
+  nothing else - the one lane the agent could reach but the human could not.
+  It now renders the door's current surface through the same resolver as every
+  other client (`nodes`, a `--map-nodes` fold, or a v1.5 `rows` fold), and
+  `--token` / `--wait-for` / `--timeout` / `--name` come with it. A pipe
+  prints one frame and exits 0; an unreachable door or a snapshot that
+  describes nothing is exit 2 with a named reason.
+- **a keypress over a wire is awaited.** `key()` returned the raw act result,
+  so a door's promise read as `{ ok: false }` and the frame repainted before
+  the door answered. It returns a result locally and a Promise of the same
+  shape over a wire, and `run()` awaits either.
+- **`run(refresh)`.** A bridge rebuilt from a door is a copy of the last
+  snapshot, so `r` re-reads the door and an act re-reads on its own; the focus
+  follows its handle when it survives.
+- **enter on a fresh surface acts on the first control.** A new bridge starts
+  focused on the root (a region) and a removal can leave the focus on a node
+  that is gone; both made the first keypress a refusal.
+- **the eyes over rows.** A rows door that reports `canSee` advertises the
+  `see` tool in the client catalog as well as over JSON-RPC, and the call
+  lands on the door's own `/see`.
+
 ### 2026-12-04 - the battery contract is checked before CI, not after
 
 - **a new self-check went green locally and red in CI.** `labs/battery.json`

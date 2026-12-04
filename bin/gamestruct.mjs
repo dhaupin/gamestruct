@@ -23,7 +23,7 @@ import { Bridge, ROLES, ACTIONS, VERSION, CORE_PREDICATES, human, agent } from '
 import { createFacade } from '../lib/bindings/embedded.mjs';
 import { runAudit, EXIT_UNREACHABLE } from '../lib/audit-runner.mjs';
 import { DoorClient } from '../lib/adapters/vant.mjs';
-import { runStdio } from '../lib/mcp-stdio.mjs';
+import { runStdio, liveBridge } from '../lib/mcp-stdio.mjs';
 import * as tui from '../lib/hosts/tui.mjs';
 
 const VALUE_FLAGS = new Set(['--door', '--token', '--embedded', '--map-nodes', '--wait-for',
@@ -70,7 +70,7 @@ switch (verb) {
         process.exit(runPredicates(argv.slice(1)));
         break;
     case 'tui':
-        process.exit(await runTui());
+        process.exit(await runTui(argv.slice(1)));
         break;
     case 'version':
     case '--version':
@@ -99,7 +99,7 @@ usage:
   gamestruct mcp        serve a running door as MCP on stdio (see: gamestruct mcp --help)
   gamestruct bundle-embedded  derive the browser IIFE of the embedded binding
   gamestruct predicates print the wait_for vocabulary a door evaluates (N34)
-  gamestruct tui        drive the demo surface from the terminal (a non-visual host)
+  gamestruct tui        the human lane on a terminal (--door <url> for a live one)
   gamestruct version    print the version
   gamestruct help       this text
 `);
@@ -455,21 +455,138 @@ function runPredicates(args) {
     return 0;
 }
 
-async function runTui() {
-    const bridge = new Bridge({ name: 'demo' });
-    bridge.tree.add(null, { id: 'ui:start', role: ROLES.BUTTON, name: 'Start game' });
-    bridge.tree.add(null, { id: 'ui:volume', role: ROLES.SLIDER, name: 'Volume', value: 50, min: 0, max: 100 });
-    bridge.tree.add(null, { id: 'ui:mute', role: ROLES.CHECKBOX, name: 'Mute', checked: false });
-    bridge.tree.add(null, { id: 'ui:status', role: ROLES.STATUS, name: 'Ready' });
-    bridge.on('ui:start', { activate: () => 'starting' });
-    bridge.on('ui:volume', { set_value: (v) => v });
-    bridge.on('ui:mute', { activate: () => true });
+function printTuiHelp(log = console.log) {
+    log(`gamestruct tui ${VERSION} — the human lane on a device without a pointer
 
-    if (!process.stdout.isTTY) {
-        process.stdout.write(tui.render(bridge, { width: process.stdout.columns || 72 }) + '\n');
+usage:
+  gamestruct tui                                   the demo surface
+  gamestruct tui --door <url> [--token <t>]        a RUNNING door
+               [--map-nodes <path|package>] [--wait-for <json>] [--timeout <ms>]
+
+The terminal host renders the SAME tree the agent lane reads and drives it
+with keys (tab/enter/typing). With --door it renders the door's current
+surface instead of the demo, so a blind user on a text console drives the
+real world: a local bridge and a remote one are one lane, never two.
+
+options:
+  --door <url>            the running HTTP door
+  --map-nodes <module>    fold a world door's own snapshot into nodes (a
+                          path, or a package specifier)
+  --token <t>             the door's bearer token (or GAMESTRUCT_TOKEN)
+  --wait-for <json>       settle on a field-match predicate first
+  --timeout <ms>          the settle timeout (default 5000)
+  --name <n>              the surface name in the frame header
+
+keys: tab/shift+tab move, enter/space act, typing sets a value, r re-reads a
+door, q quits. On a pipe it prints one frame and exits (so CI can read it).
+
+exit: 0 rendered (or quit), 2 unreachable or no surface
+`);
+}
+
+async function runTui(args = []) {
+    let doorUrl = null;
+    let mapNodesPath = null;
+    let token = null;
+    let waitForRaw = null;
+    let timeoutMs = null;
+    let name = null;
+
+    const missing = missingFlagValue(args);
+    if (missing) {
+        console.error('tui: ' + missing + ' needs a value');
+        printTuiHelp(console.error);
+        return 2;
+    }
+    for (let i = 0; i < args.length; i++) {
+        const a = args[i];
+        if (a === '--door') doorUrl = args[++i];
+        else if (a === '--map-nodes') mapNodesPath = args[++i];
+        else if (a === '--token') token = args[++i];
+        else if (a === '--wait-for') waitForRaw = args[++i];
+        else if (a === '--timeout') timeoutMs = Number(args[++i]);
+        else if (a === '--name') name = args[++i];
+        else if (a === '--help' || a === '-h') { printTuiHelp(); return 0; }
+        else {
+            console.error('tui: unknown argument ' + JSON.stringify(a));
+            printTuiHelp(console.error);
+            return 2;
+        }
+    }
+
+    const piped = !process.stdout.isTTY;
+    const width = process.stdout.columns || 72;
+
+    if (!doorUrl) {
+        const bridge = new Bridge({ name: name || 'demo' });
+        bridge.tree.add(null, { id: 'ui:start', role: ROLES.BUTTON, name: 'Start game' });
+        bridge.tree.add(null, { id: 'ui:volume', role: ROLES.SLIDER, name: 'Volume', value: 50, min: 0, max: 100 });
+        bridge.tree.add(null, { id: 'ui:mute', role: ROLES.CHECKBOX, name: 'Mute', checked: false });
+        bridge.tree.add(null, { id: 'ui:status', role: ROLES.STATUS, name: 'Ready' });
+        bridge.on('ui:start', { activate: () => 'starting' });
+        bridge.on('ui:volume', { set_value: (v) => v });
+        bridge.on('ui:mute', { activate: () => true });
+        if (piped) {
+            const first = tui.focusOrder(bridge)[0];
+            if (first) bridge.focus(first);
+            process.stdout.write(tui.render(bridge, { width }) + '\n');
+            return 0;
+        }
+        await tui.run(bridge, { width });
         return 0;
     }
-    await tui.run(bridge);
+
+    let waitFor = null;
+    if (waitForRaw !== null) {
+        try {
+            waitFor = JSON.parse(waitForRaw);
+        } catch (err) {
+            console.error('tui: --wait-for must be JSON data: ' + err.message);
+            return 2;
+        }
+        if (!waitFor || typeof waitFor !== 'object' || Array.isArray(waitFor)) {
+            console.error('tui: --wait-for must be a JSON object');
+            return 2;
+        }
+    }
+    let mapNodes = null;
+    if (mapNodesPath) {
+        try {
+            mapNodes = await loadMapNodes(mapNodesPath);
+        } catch (err) {
+            console.error('tui: ' + err.message);
+            return 2;
+        }
+    }
+
+    const client = new DoorClient({ url: doorUrl, token: doorToken(token), mapNodes });
+    if (waitFor) {
+        const settled = await client.waitFor(waitFor, timeoutMs || 5000);
+        if (!settled || settled.ok !== true) {
+            console.error('UNREACHABLE  the surface did not settle: ' + ((settled && settled.reason) || 'wait_for failed'));
+            return 2;
+        }
+    }
+    const build = () => liveBridge(client, { name: name || undefined });
+    const first = await build();
+    if (!first.ok) {
+        console.error('UNREACHABLE  ' + first.reason);
+        return 2;
+    }
+    if (piped) {
+        const focus = tui.focusOrder(first.bridge)[0];
+        if (focus) first.bridge.focus(focus);
+        process.stdout.write(tui.render(first.bridge, { width }) + '\n');
+        return 0;
+    }
+    await tui.run(first.bridge, {
+        width,
+        refresh: async () => {
+            const next = await build();
+            if (!next.ok) return null;
+            return next.bridge;
+        },
+    });
     return 0;
 }
 

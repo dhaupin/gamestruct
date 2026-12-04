@@ -114,15 +114,15 @@ re-see`. The frame stays on the host; the wire stays small.
 ```bash
 npx gamestruct doctor   # build a demo surface, print BOTH lanes + the a11y audit
 npx gamestruct check    # run the bridgeworks self-checks
-npx gamestruct tui      # drive the demo surface from the terminal (no pointer)
+npx gamestruct tui      # the human lane on a terminal (--door <url> for a live one)
 npx gamestruct mcp --door http://127.0.0.1:3789   # serve a running door as MCP on stdio
 npx gamestruct bundle-embedded --out web/shared/gamestruct-embedded.js
 ```
 
 `doctor` is the truth battery: it does not claim a surface is accessible — it
 shows the a11y dump, the tool catalog, and the audit result. `tui` renders the
-same tree as a text frame and drives it with keys (`tab`, `enter`); on a pipe
-it prints one frame and exits, so CI can read it.
+same tree as a text frame and drives it with keys (`tab`, `enter`), locally or
+over `--door`; on a pipe it prints one frame and exits, so CI can read it.
 
 ## Adopt it in an afternoon
 

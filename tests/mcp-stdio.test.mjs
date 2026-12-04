@@ -171,7 +171,13 @@ test('a rows door with eyes keeps them: the see tool survives the fold', async (
         return { body: { ok: true } };
     });
     try {
-        const handle = createRemoteHandler(new DoorClient({ url: door.url }));
+        const client = new DoorClient({ url: door.url });
+        // The brain-facing catalog (the vant lane) must see the eyes too, not
+        // only the JSON-RPC tool list: they are two doors onto one surface.
+        const cat = await client.catalog();
+        assert.equal(cat.ok, true);
+        assert.ok(cat.tools.some((t) => /see/.test(t.name)), JSON.stringify(cat.tools));
+        const handle = createRemoteHandler(client);
         const list = await handle({ jsonrpc: '2.0', id: 40, method: 'tools/list', params: {} });
         assert.ok(list.result.tools.some((t) => /see/.test(t.name)), JSON.stringify(list.result.tools));
         const shot = await handle({ jsonrpc: '2.0', id: 41, method: 'see', params: {} });
