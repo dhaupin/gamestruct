@@ -3,6 +3,40 @@
 Operational history. Stable conventions live in `AGENTS.md`; the normative
 contract lives in `SPEC.md`.
 
+## 2026-12-04 - 1.7.0: the human lane gets a door, and the release ships
+
+The two seams the rows work left open, then the cut.
+
+**The terminal host could only drive a toy.** `gamestruct tui` rendered and drove
+the built-in demo. `--door <url>` builds the frame from the door's current
+snapshot through `surfaceNodes` (nodes, a `--map-nodes` fold, or a rows fold),
+with `--token`/`--wait-for`/`--timeout`/`--name`; a pipe prints one frame and
+exits 0, an unreadable door is exit 2. Three defects surfaced on the way and each
+was fixed rather than papered over: `key()` read a door's promise as `{ok:false}`
+and repainted before the answer (it now returns a Promise over a wire and the
+local path stays synchronous), `run()` had no way to re-observe (it takes
+`refresh`; `r` and every act re-read, focus follows its handle), and enter on a
+fresh surface refused because a new bridge starts focused on the root region (it
+now falls to the first control).
+
+**The eyes over rows.** A rows door that reports `canSee` advertises `see` in the
+client catalog as well as over JSON-RPC; the call lands on the door's own `/see`.
+
+**Receipts.** `tests/tui-remote.test.mjs` drives the published binary against a
+live stub door: rows, nodes, a world door through the package-specifier adapter,
+unreachable, no surface, and a keypress that waits for the door. Suite 264 + 37,
+battery 42.
+
+**The cut.** 1.7.0 - `package.json` + README H1 + CHANGELOG + the announcement
+post in one commit, tagged, and the OIDC ladder ran publish -> release -> verify
+green (npm `latest` = 1.7.0, GH release with the served tarball).
+
+**Then synmergia #282.** The pin moved from a github commit to `^1.7.0`, the
+`scripts/gamestruct_door_nodes.mjs` hop was deleted (`--map-nodes
+gamestruct/adapters/synmergia` now resolves), the embedded bundle was regenerated
+and `bun.lock` followed. All 11 checks green - the one godot failure on the way
+was the corpse-drop playthrough, which passes on re-run.
+
 ## 2026-12-04 - the rows door becomes auditable and agent-drivable
 
 Found while landing the synmergia lane PR (#282 there): the world's door serves the
