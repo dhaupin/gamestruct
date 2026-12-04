@@ -65,7 +65,7 @@ artifacts in eyestruct's own shape
 either lane is interchangeable, so a CI baseline and a live-session look are
 the same kind of object.
 
-Why a session mode at all: a canvas whose state is a journey (menu, register,
+Why a session mode at all: a canvas whose state is a path (menu, register,
 lobby, world) is not addressable by URL. The session supplies the frame; the
 adapter still owns the naming, the descriptor and the refusal.
 
