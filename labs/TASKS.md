@@ -3,6 +3,33 @@
 Operational history. Stable conventions live in `AGENTS.md`; the normative
 contract lives in `SPEC.md`.
 
+## 2026-12-04 - the rows door becomes auditable and agent-drivable
+
+Found while landing the synmergia lane PR (#282 there): the world's door serves the
+v1.5 `rows` shape, and every gamestruct consumer that asked "what is this door's
+surface?" answered with its own hand-written ternary -- `mapNodes ? mapNodes(snap) :
+snap.nodes` -- so a rows door was "no nodes" to the audit, to `gamestruct mcp`, and
+to the client's `catalog`/`find`/`pursueOne`. The synmergia hop file that worked
+around it was a symptom, not a fix.
+
+**One resolver.** `surfaceNodes(snap, mapNodes)` in `lib/surface.mjs` answers in the
+order mapNodes fold, SPEC `nodes`, `rows` folded with `rowsToNodes` (N32), and null
+when the snapshot describes no surface. Five call sites now ask it. No rule moved:
+a door that serves `nodes` gets the identical report and tool list as before.
+
+**The flag takes the module the docs name.** `--map-nodes` and `--embedded` resolved
+with `pathToFileURL(resolve(v))`, so `gamestruct/adapters/synmergia` (a subpath
+export) was looked up as `./gamestruct/adapters/synmergia`. A value is now a path
+when it exists or starts with `.`, `/` or `file:`, a package specifier otherwise.
+
+**Guarded.** Rows-door legs in the audit runner (clean, glyph, folded), in the MCP
+sidecar (tools/list + observe + see), in the client (find/catalog/pursueOne), a
+`surfaceNodes` precedence test, and a self-check that the fold drives both lanes.
+
+Left for the next cut: no version bump, no release. synmergia's hop file
+(`scripts/gamestruct_door_nodes.mjs`) still exists because its pin is 1.6.0; it can
+go once a release carries `surfaceNodes`.
+
 ## 2026-11-03 - clone refreshed to v1.5.1, and the parity gate lands
 
 The workspace clone had drifted: `feat/npm-parity-links` was based on `6e22129`, 2231
