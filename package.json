@@ -41,7 +41,7 @@
   },
   "scripts": {
     "test": "node tests/version-truth.mjs && node --test tests/bridgeworks.test.mjs tests/packs.test.mjs tests/status.test.mjs tests/audit-runner.test.mjs tests/eyes-adapter.test.mjs tests/surface.test.mjs tests/mcp-stdio.test.mjs tests/rules-v1_6.test.mjs tests/qc-edges.test.mjs tests/rules-index.test.mjs tests/hardening.test.mjs && node --test tests/release-verify.test.cjs tests/ship-from-download.test.cjs tests/docs-post-permalinks.test.mjs tests/npm-parity.test.mjs",
-    "check": "node scripts/check-syntax.mjs && node scripts/sync-site.mjs --check && node bin/gamestruct.mjs check && npm run packs && npm run lint:packs && npm run conform:packs",
+    "check": "node scripts/check-syntax.mjs && coreforge sync --check && node bin/gamestruct.mjs check && npm run packs && npm run lint:packs && npm run conform:packs",
     "packs": "node scripts/run-packs.mjs",
     "lint:packs": "packstruct lint packs --deep",
     "conform:packs": "packstruct audit-conformance . --loader \"node lib/packs.mjs {packs}\"",
