@@ -42,7 +42,10 @@ await bridge.see()       // { ok: true, path: '/captures/frame.png', ... }
 
 That is SPEC rules N22-N24 (the eyes, v1.1). A `data:image/...;base64,...`
 URL is a lawful descriptor too - a browser has no filesystem, so an in-page
-canvas can have eyes - bounded at 2 MiB (N23).
+canvas can have eyes - bounded at 2 MiB (N23). It must be a raster image:
+`image/svg+xml` is refused, because an SVG is a document that carries script,
+and so is a URL with leading, trailing or control whitespace, because a
+browser strips it before parsing (`" javascript:"` is a script URL).
 
 ## Stable handles
 
