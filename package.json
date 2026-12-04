@@ -54,7 +54,11 @@
     "ship": "node scripts/ship-from-download.cjs",
     "prepublishOnly": "npm test && npm run check",
     "site:doctor": "coreforge doctor",
-    "build:web": "npm run build --prefix web"
+    "build:web": "npm run build --prefix web",
+    "build": "npm run build --prefix web",
+    "docs": "cd docs && bundle exec jekyll build",
+    "update": "coreforge update",
+    "update:check": "coreforge update --check"
   },
   "keywords": [
     "accessibility",
@@ -74,7 +78,7 @@
   },
   "devDependencies": {
     "packstruct": "1.1.4",
-    "coreforge": "^1.1.1"
+    "coreforge": "1.1.1"
   },
   "repository": {
     "type": "git",
