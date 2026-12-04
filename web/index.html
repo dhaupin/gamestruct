@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light" data-scheme="jade">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -28,7 +28,7 @@
   <meta name="description" content="" />
   <meta name="keywords"    content="" />
   <meta name="author"      content="" />
-  <meta name="robots"      content="index, follow" />
+  <meta name="robots"      content="index, follow, max-image-preview:large" />
   <link rel="canonical"    href="https://your-site.example.com/" />
 
   <!--
@@ -41,35 +41,26 @@
   <link rel="icon" type="image/png" href="/favicon-32.png" sizes="32x32" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/site.webmanifest" />
-  <meta name="theme-color" content="#f6f1e7" />
+  <meta name="theme-color" content="#edf3f2" />
 
   <script>
-    // Theme + paint-scheme bootstrap, before first paint. The shell already
-    // ships the defaults as attributes on <html> (data-theme="light"
-    // data-scheme="jade"), so a first visit and a no-JS visit are correct with
-    // no script at all; this only OVERRIDES when a visitor stored a different
-    // choice. Non-critical: wrapped in try in case storage is unavailable
+    // Theme + paint-scheme bootstrap: the default tokens are light/petrol; apply
+    // a persisted dark theme and a persisted paint scheme before the stylesheet
+    // paints. Non-critical: wrapped in try in case storage is unavailable
     // (private mode). Keep the keys and the paper map in sync with src/theme.js,
-    // ThemeSwitch.jsx, SchemeSwitch.jsx, and site.config.js `theme` (the meta
-    // color depends on BOTH axes).
+    // ThemeSwitch.jsx, and SchemeSwitch.jsx (the meta color depends on BOTH axes).
     try {
       var paper = {
         petrol: { dark: '#0a1113', light: '#edf3f2' },
         golden: { dark: '#121011', light: '#f6f1e7' },
         jade:   { dark: '#121011', light: '#f6f1e7' }
       }
-      var el = document.documentElement
-      var storedScheme = localStorage.getItem('site-paint-scheme')
-      if (storedScheme) {
-        if (storedScheme === 'petrol') delete el.dataset.scheme
-        else if (paper[storedScheme]) el.dataset.scheme = storedScheme
-      }
-      var storedTheme = localStorage.getItem('site-theme')
-      if (storedTheme) el.dataset.theme = storedTheme === 'light' ? 'light' : 'dark'
-      var scheme = el.dataset.scheme || 'petrol'
-      var light = el.dataset.theme === 'light'
-      var meta = document.querySelector('meta[name="theme-color"]')
-      if (meta) meta.setAttribute('content', (paper[scheme] || paper.petrol)[light ? 'light' : 'dark'])
+      var scheme = localStorage.getItem('site-paint-scheme') || 'petrol'
+      if (paper[scheme] && scheme !== 'petrol') document.documentElement.dataset.scheme = scheme
+      var dark = localStorage.getItem('site-theme') === 'dark'
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+      var p = (paper[scheme] || paper.petrol)[dark ? 'dark' : 'light']
+      document.currentScript.previousElementSibling.setAttribute('content', p)
     } catch (e) {}
   </script>
 
