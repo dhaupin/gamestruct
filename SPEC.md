@@ -72,6 +72,14 @@ isolation (`observe` returns data, never a live window into the tree). A host
 whose subtree removals were leaves, whose doors carried no token, and whose
 nodes always declared their actions is unaffected.
 
+**v1.9** closes one hole the security round found: **N23** said "an image"
+and an `image/svg+xml` data URL answered that shape test while remaining a
+scriptable document, so a capture could hand a client markup that executes in
+its own origin. The rule now refuses a scriptable image type by name. Purely
+restrictive: a host that captures raster images (png, jpeg, webp, gif, avif,
+bmp) is conformant exactly as it was, and a host that never captures is
+unaffected.
+
 ---
 
 ## 1. Why this exists
@@ -169,7 +177,10 @@ canvas) MAY expose a fifth primitive:
   honest failure. A `data:image/<type>;base64,<payload>` URL IS a lawful
   `url` (a browser surface has no filesystem), bounded at 2 MiB of encoded
   text; a non-image or oversized data URL MUST be refused by name, never
-  truncated and never silently re-encoded. A boolean option that crossed a
+  truncated and never silently re-encoded. A SCRIPTABLE image type is not an
+  image: an `image/svg+xml` capture is a document that carries script and
+  event handlers, so it MUST be refused by name, exactly as a `javascript:`
+  URL is -- following it would run the world's markup in the client's origin. A boolean option that crossed a
   QUERY STRING MUST be parsed as a boolean: a query carries text, so
   `?full=false` is false, never a truthy `"false"`.
 - **N24 (seeing is an event)** — a successful `see` MUST record an event on the

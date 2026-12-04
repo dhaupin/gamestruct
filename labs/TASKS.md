@@ -845,3 +845,47 @@ Gates: `npm test` 240 + 37, `npm run check` 41 checks, version-truth PASS.
   served tarball attached, 5m26s), verify (registry `latest` == 1.6.0, the
   tarball's sha512 == the registry integrity, provenance present, the pack
   ladder on the served bytes, 10 s). The index row now says "on npm".
+
+## 2026-12-04q - the audit rounds: an svg is a document, not an image
+
+Six rounds over the shipped 1.6.0, each driven by a probe against the real
+library rather than by reading: gaps, edges, bugs, vulns, usability, perf.
+
+**The one that bit.** `see` accepted any `data:image/<type>;base64,` URL (N23),
+and `data:image/svg+xml;base64,...` passes that shape test while remaining a
+scriptable document: SVG carries `<script>` and event handlers, so a client
+that followed the capture ran the world's markup in its own origin. The rule
+already refused `javascript:` by name; it now refuses a scriptable image type
+the same way, before the shape test, and never hands the URL back. SPEC v1.9,
+N23 tightened; a raster capture (png, jpeg, webp, gif, avif, bmp) is untouched,
+so no conforming host changes behaviour.
+
+**What held, probed rather than assumed.** Tree: duplicate handle / unknown
+parent / missing id throw at the host API (programmer error, not a boundary);
+root removal refused; a 20k-deep chain observes; a re-added id is lawful. Act:
+unknown handle, undeclared verb, throwing handler, async rejection, closed
+bridge all refuse by name; concurrent acts both land. Ring: 100k pushes keep
+256 entries in 239ms; a 5000-deep detail is bounded to 108 chars; a cursor
+older than the window returns what is left. Events: NaN/negative/huge cursors
+return honestly instead of throwing. Prototype pollution: a `__proto__` id and
+a `__proto__` JSON key leave `Object.prototype` clean. HTTP: 401 on a missing
+or wrong token, 413 over `MAX_BODY`, 400 on a malformed body, 400 over
+`MAX_WAIT_MS`, 408 on a wait that cannot be satisfied, 500 by name on a
+circular result, 404 on a blind `/see`, no crash on a malformed `%` escape.
+MCP: unknown method is `-32601`, a notification is never answered, an unknown
+tool is a refused `isError` result, a malformed line is an error not a throw.
+Embedded: a blind facade refuses, an async capture is awaited, the bundle has
+no `</script` and no `eval`. TUI: control characters are stripped before a
+terminal sees them (an escape sequence in a world's name cannot drive the
+user's console). N13 tool names are injective and inside 64 chars; N34 refuses
+to match an unknown key (it times out, as the rule says); N35 parks and
+`approve`/`reject`/double-approve/unknown-token all behave; a parked approval
+dies with its subtree (N9). `rowsToTree` survives duplicate ids, cycles, self
+parents, unknown parents, an empty list and a 50k chain (90ms).
+
+**Perf, measured.** 20k nodes: 17ms to add, 19ms to observe, 21ms to stringify
+(4.8 MiB payload), 1k acts 4ms. The payload is the one number worth watching:
+`observe()` has no paging by design (N2), so a world past ~10k nodes is
+serializing megabytes on every poll. Not a defect - a ceiling to know about.
+
+**Gates.** 243 + 37 pass, `npm run check` 41, packs 10/10.

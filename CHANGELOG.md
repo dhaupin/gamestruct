@@ -6,6 +6,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### 2026-12-04 - the eyes refuse a scriptable image (SPEC v1.9, N23)
+
+- **an svg capture is a document, not an image.** N23 accepted any
+  `data:image/<type>;base64,` URL, so `data:image/svg+xml;base64,...` passed
+  the "is it an image?" shape test -- and an SVG carries `<script>` and event
+  handlers. A client that followed that capture ran the world's markup in its
+  own origin, which is the same hazard the rule already refuses for a
+  `javascript:` URL. The type is now checked: a scriptable image (`svg`,
+  `svg+xml`, any case) is refused by name and the URL is never handed back.
+  Raster captures (png, jpeg, webp, gif, avif, bmp) are unchanged, so a host
+  that captures a real frame is conformant exactly as it was.
+
 ## [1.6.0] - 2026-12-02
 
 ### 2026-12-02 - the last cut: the wire declares its verbs, the eyes borrow a page

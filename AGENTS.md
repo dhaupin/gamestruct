@@ -89,7 +89,7 @@ labs/qc-*.mjs             the real-thing QC harnesses (Chromium a11y + browser l
 labs/TASKS.md             session log (operational history)
 labs/synmergia-review.md  the first world's integration review + the absorb plan
 web/scripts/build-status.mjs  the family-status@1 emitter (writes web/public/status.json)
-SPEC.md                   the normative contract (spec revision v1.8, rules N1..N39; N22-N24 = the eyes, N25-N26 = the client transport, N27 = the embedded boundary, N28-N29 = the wire honesty, N30-N31 = the audit's name laws and runner, N32 = the rows fold, N33 = MCP over stdio, N34 = the predicate vocabulary, N35 = the approval gate, N36-N38 = the wire, ring and buffer ceilings, N39 = a labeled perception tree)
+SPEC.md                   the normative contract (spec revision v1.9, rules N1..N39; N22-N24 = the eyes, N25-N26 = the client transport, N27 = the embedded boundary, N28-N29 = the wire honesty, N30-N31 = the audit's name laws and runner, N32 = the rows fold, N33 = MCP over stdio, N34 = the predicate vocabulary, N35 = the approval gate, N36-N38 = the wire, ring and buffer ceilings, N39 = a labeled perception tree)
 DEPLOY.md                 the release runbook (the OIDC release ladder; the 0.9.0 bootstrap + phone lane as history)
 site.config.js            the site identity (see below)
 ```

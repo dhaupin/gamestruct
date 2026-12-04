@@ -185,6 +185,27 @@ test('N23: a non-image or oversized data URL is refused by name', async () => {
     assert.match(r2.reason, /ceiling/);
 });
 
+test('N23: a scriptable image type is refused -- an svg is a document, not an image', async () => {
+    // An `image/svg+xml` data URL passes the "is it an image?" shape test and
+    // still executes: SVG carries <script> and event handlers, so following it
+    // runs the world's markup in the client's origin. Refused by name.
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>';
+    for (const url of [
+        'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64'),
+        'data:image/svg;base64,' + Buffer.from(svg).toString('base64'),
+        'DATA:IMAGE/SVG+XML;BASE64,' + Buffer.from(svg).toString('base64'),
+    ]) {
+        const b = new Bridge({ name: 'x', see: async () => ({ ok: true, url }) });
+        const res = await b.see();
+        assert.equal(res.ok, false, 'an svg capture is refused: ' + url.slice(0, 24));
+        assert.match(res.reason, /svg/i);
+        assert.equal(res.url, undefined, 'and the client is never handed the URL');
+    }
+    // A raster image is still lawful, so the refusal is about the TYPE.
+    const png = new Bridge({ name: 'x', see: async () => ({ ok: true, url: PNG_1PX }) });
+    assert.equal((await png.see()).ok, true, 'a png data URL still passes');
+});
+
 test('N23: a path descriptor is unchanged (a filesystem host is unaffected)', async () => {
     const b = new Bridge({ name: 'x', see: async () => ({ ok: true, path: '/tmp/frame.png', bytes: 12 }) });
     const res = await b.see();
