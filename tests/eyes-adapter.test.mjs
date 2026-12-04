@@ -44,6 +44,10 @@ test('eyes adapter: URL mode delegates to spot and normalizes the eyestruct rece
 
     const res = await b.see({ url: 'http://127.0.0.1:8080/home' });
     assert.equal(res.ok, true);
+    // A client branches on `mode` (N39); an image must say it is one, and say
+    // which lane took it, or two frames of one surface are indistinguishable.
+    assert.equal(res.mode, 'image', 'an image descriptor carries its discriminator');
+    assert.equal(res.provider, 'eyestruct', 'the capture names the lane that took the frame');
     assert.equal(res.path, 'labs/.eyes-candidates/spot-app__home_1.png');
     assert.equal(res.url, 'http://127.0.0.1:8080/home');
     assert.equal(res.mime, 'image/png');
@@ -92,6 +96,8 @@ test('eyes adapter: session mode writes the live frame and names it like a spot'
         assert.equal(res.height, 360);
         assert.equal(res.elements, 3);
         assert.equal(res.url, 'http://127.0.0.1:6008/');
+        assert.equal(res.mode, 'image');
+        assert.equal(res.provider, 'session', 'a host capture is not eyestruct, and says so');
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }

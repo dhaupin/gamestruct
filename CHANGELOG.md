@@ -6,6 +6,22 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-04
+
+### 2026-12-04 - an image descriptor says it is an image, and who took it
+
+- **the adapter's image descriptor carried neither `mode` nor `provider`.** N39
+  tells a client to branch on `mode` before treating a `see` answer as an
+  image, and the door has always answered `mode: "image"` - but the reference
+  adapter's spot and session descriptors answered neither `image` nor
+  `structure`, so a client that branches on `mode` read the family's own
+  capture as neither one. `createSeeAdapter` now stamps `mode: "image"` on
+  every capture it returns, and `provider` (`eyestruct` for a spot, `session`
+  for a host's own capture, or whatever the host named) so two frames of one
+  surface are distinguishable by shape alone. Found while moving a world's door
+  and its browser rig onto the adapter: the two lanes were returning different
+  shapes for the same artifact, which is the drift the adapter exists to stop.
+
 ## [1.7.0] - 2026-12-04
 
 ### 2026-12-04 - the terminal host can drive a real door

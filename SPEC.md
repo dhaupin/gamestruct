@@ -236,8 +236,13 @@ reference adapter is `lib/adapters/eyestruct.mjs` (`createSeeAdapter`): URL mode
 delegates to `eyestruct spot --json`; a live session supplies its own frame (a
 canvas whose state is not in its URL) and the adapter owns the artifact name,
 the descriptor and the refusal. Both modes emit the same descriptor and the
-same artifact shape, so a frame is interchangeable between the two lanes. A
-surface that binds no adapter stays honestly blind (N22).
+same artifact shape, so a frame is interchangeable between the two lanes. An
+image descriptor carries `mode:"image"` -- the discriminator N39 tells a client
+to branch on, so an image never arrives as neither -- and a `provider` naming
+the lane that took the frame (`eyestruct` for a spot, `session` for a host's
+own capture, `engine` for a renderer that captures itself), because two frames
+of one surface are otherwise indistinguishable by shape alone. A surface that
+binds no adapter stays honestly blind (N22).
 
 ### 3.2 Predicates across a transport (v1.4)
 
