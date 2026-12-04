@@ -4,8 +4,8 @@
   "description": "The lane bridge: one semantic tree serves both a human's assistive technology and a machine agent. Accessibility for people and for agents, from one contract. Born in games; any surface with a door qualifies.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#10131a",
-  "theme_color": "#10131a",
+  "background_color": "#edf3f2",
+  "theme_color": "#edf3f2",
   "lang": "en",
   "icons": [
     {

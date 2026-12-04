@@ -1,6 +1,6 @@
 ---
 # Jekyll layout for YOUR docs - the site rig shape: fixed header
-# (search trigger > GitHub icon > light/dark switch > hamburger),
+# (search trigger > GitHub icon > light/dark switch > apps launcher > hamburger),
 # slide-out mobile sidebar, and a pagefind modal search (Cmd+K). Search
 # requires the pagefind index the docs workflow builds
 # (.github/workflows/docs-deploy.yml); without it the modal reports the
@@ -17,7 +17,7 @@
 # freestruct's own adapted default.html @ 4e1facc, same-day fix.)
 ---
 <!DOCTYPE html>
-<html lang="en" data-theme="{{ site.default_theme }}" data-scheme="{{ site.default_scheme }}">
+<html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -25,7 +25,7 @@
     <meta name="description" content="{{ page.description | default: 'Your site: plain two-sentence description.' }}">
     {%- if page.noindex %}<meta name="robots" content="noindex">{% endif -%}
     <link rel="icon" type="image/svg+xml" href="{{ site.baseurl }}/icon.svg">
-    <meta name="color-scheme" content="dark light">
+    <meta name="color-scheme" content="light dark">
     <style>
         :root {
             --paper: #0a1113; --surface: #0f191c; --raised: #152126; /* petrol night (#18) - the base tokens ARE the petrol scheme, the family default */
@@ -81,11 +81,20 @@
         .brand-accent { color: var(--accent); }
         .header-brand .docs-tag { color: var(--ink-soft); font-size: 11px; font-weight: 400; }
         .header-right { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+        /* The launcher sits immediately LEFT of the menu trigger, always. */
+        .header-right .apps-menu { order: 1; }
+        .header-right .hamburger { order: 2; }
         .header-btn { background: none; border: 1px solid transparent; color: var(--ink);
             padding: 8px; cursor: pointer; border-radius: 6px; transition: background .2s;
             display: flex; align-items: center; justify-content: center; }
         .header-btn:hover { background: var(--raised); }
         .header-btn svg { width: 18px; height: 18px; display: block; }
+        /* The suite launcher (the docs surface): the header's app switcher,
+           immediately left of the menu trigger. The include carries its own
+           pane CSS; these rules only make it read as a header button. */
+        .header-right .apps-menu__toggle { border: none; padding: 8px; color: var(--ink); }
+        .header-right .apps-menu__toggle:hover { background: var(--raised); color: var(--accent); }
+        .header-right .apps-menu__pane { top: calc(100% + 10px); }
         .search-trigger { border: 1px solid var(--line); width: auto; padding: 6px 10px;
             gap: 8px; color: var(--ink-light); font: inherit; font-size: 12.5px; }
         .search-trigger:hover { color: var(--ink); border-color: var(--ink-soft); }
@@ -131,6 +140,8 @@
         .sidebar-nav a:hover { color: var(--ink); background: var(--raised); text-decoration: none; }
         .sidebar-nav a.active { color: var(--accent); background: var(--raised);
             border-left-color: var(--accent); }
+        .sidebar .scheme-switch { width: calc(100% - 32px); margin: 0 16px;
+            background-color: var(--raised); border-color: var(--line); }
 
         /* Main content */
         .main { margin-left: var(--sidebar-width); margin-top: var(--header-height);
@@ -222,20 +233,15 @@
         }
     </style>
     <script>
-        // Theme + paint-scheme bootstrap (before first paint). The shell ships
-        // the defaults as attributes on <html> (data-theme="light"
-        // data-scheme="jade"), so a first visit is correct with no script; this
-        // only OVERRIDES when a visitor stored a different choice. Keep the keys
-        // in sync with the toggle handlers below and with the landing shell
-        // (web/src/theme.js).
+        // Theme + paint-scheme bootstrap (before first paint): the default
+        // tokens are light/petrol, so a persisted dark theme and/or a persisted
+        // scheme need applying here. Keep the keys in sync with the toggle
+        // handlers below and with the landing shell (web/src/theme.js).
         try {
-            var storedScheme = localStorage.getItem('{{ site.scheme_key }}');
-            if (storedScheme) {
-                if (storedScheme === 'petrol') document.documentElement.removeAttribute('data-scheme');
-                else document.documentElement.dataset.scheme = storedScheme;
-            }
-            var storedTheme = localStorage.getItem('{{ site.theme_key }}');
-            if (storedTheme) document.documentElement.dataset.theme = storedTheme === 'light' ? 'light' : 'dark';
+            var s = localStorage.getItem('{{ site.scheme_key }}');
+            if (s && s !== 'petrol') document.documentElement.dataset.scheme = s;
+            document.documentElement.dataset.theme =
+                localStorage.getItem('{{ site.theme_key }}') === 'dark' ? 'dark' : 'light';
         } catch (e) {}
     </script>
 </head>
@@ -254,18 +260,11 @@
             <a href="{{ site.repo }}" class="header-btn" aria-label="{{ site.title }} on GitHub" target="_blank" rel="noopener">
                 <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
             </a>
-            <a href="https://www.npmjs.com/package/gamestruct" class="header-btn" aria-label="gamestruct on npm" target="_blank" rel="noopener">
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M0 7.334v8h6.666v1.332H12v-1.332h12v-8H0zm6.666 6.664H5.334v-4H3.999v4H1.335V8.667h5.331v5.331zm4 0v1.336H8.001V8.667h5.334v5.332h-2.669v-.001zm12.001 0h-1.33v-4h-1.336v4h-1.335v-4h-1.33v4h-2.671V8.667h8.002v5.331zM10.665 10H12v2.667h-1.335V10z"/></svg>
-            </a>
-            <select class="scheme-switch" id="schemeSwitch" aria-label="Paint scheme">
-                <option value="petrol">petrol</option>
-                <option value="golden">golden</option>
-                <option value="jade">jade</option>
-            </select>
             <button type="button" class="header-btn theme-switch" id="themeSwitch" aria-label="Toggle light/dark mode">
                 <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
                 <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
             </button>
+            {% include apps-menu.html %}
             <button class="header-btn hamburger" onclick="toggleSidebar()" aria-label="Toggle menu">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
             </button>
@@ -294,17 +293,24 @@
             </ul>
         </div>
         {% endfor %}
+        <div class="sidebar-section">
+            <div class="sidebar-title">Appearance</div>
+            <select class="scheme-switch" id="schemeSwitch" aria-label="Paint scheme">
+                <option value="petrol">petrol</option>
+                <option value="golden">golden</option>
+                <option value="jade">jade</option>
+            </select>
+        </div>
     </aside>
 
     <main class="main">
         {{ content }}
         <div class="doc-footer">
-            {{ site.title }} is <a href="{{ site.repo }}">open source</a> -
-            site <a href="{{ site.site_url }}">{{ site.site_url }}</a> -
-            <a href="{{ site.site_url }}/terms">terms</a> -
-            <a href="{{ site.site_url }}/privacy">privacy</a> -
-            made by <a href="{{ site.maker_url }}" target="_blank" rel="noopener">{{ site.maker_label }}</a> -
-            part of the <a href="{{ site.org_url }}" target="_blank" rel="noopener">{{ site.org_name }}</a> family
+            © {{ site.time | date: "%Y" }} <a href="{{ site.org_url }}" target="_blank" rel="noopener">{{ site.org_name }}</a>
+            <a href="{{ site.site_url }}/terms">Terms</a>
+            <a href="{{ site.site_url }}/privacy">Privacy</a>
+            {% if site.npm_url %}<a href="{{ site.npm_url }}" target="_blank" rel="noopener">npm</a>{% endif %}
+            <a href="{{ site.site_url }}">Web</a>
         </div>
     </main>
 
@@ -328,10 +334,9 @@
         try { localStorage.setItem('{{ site.theme_key }}', next); } catch (e) {}
     });
 
-    // Paint-scheme picker (issue #20). The shipped default is jade (set on
-    // <html>); petrol clears the attribute and falls back to the base tokens.
+    // Paint-scheme picker (issue #20). Petrol is the default (no attribute).
     var schemeSwitch = document.getElementById('schemeSwitch');
-    schemeSwitch.value = document.documentElement.dataset.scheme || 'jade';
+    schemeSwitch.value = document.documentElement.dataset.scheme || 'petrol';
     schemeSwitch.addEventListener('change', function () {
         var el = document.documentElement;
         if (this.value === 'petrol') delete el.dataset.scheme;

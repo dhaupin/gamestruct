@@ -115,6 +115,10 @@ body {
 }
 .nav-inner { display: flex; align-items: center; gap: 22px; height: 56px; }
 .nav-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+/* The launcher sits to the RIGHT of the menu trigger, always. Explicit order
+   so a markup reshuffle cannot flip the pair. */
+.nav-right .nav-burger { order: 1; }
+.nav-right .apps-menu { order: 2; }
 .nav-icon {
   display: flex; align-items: center; justify-content: center;
   background: none; border: none; border-radius: 6px; color: var(--ink-soft);
@@ -158,9 +162,10 @@ html[data-theme="light"] .theme-switch .icon-moon { display: block; }
 }
 .nav-burger:hover { border-color: var(--ink-soft); }
 .nav-burger svg { width: 18px; height: 18px; display: block; }
-.brand { display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink); font-weight: 700; letter-spacing: 0.02em; }
+.brand { display: flex; align-items: center; gap: 8px; min-width: 0; text-decoration: none; color: var(--ink); font-weight: 700; letter-spacing: 0.02em; }
 .brand-logo { width: 22px; height: 22px; display: block; border-radius: 5px; }
 .brand-accent { color: var(--accent); }
+.brand-word { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .brand-badge { font-size: 10px; color: var(--ink-soft); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
 .nav-links { display: flex; gap: 16px; margin-right: 6px; }
 .nav-links a { color: var(--ink-soft); text-decoration: none; font-size: 14px; }
@@ -193,6 +198,8 @@ html[data-theme="light"] .theme-switch .icon-moon { display: block; }
 }
 .nav-sidebar-nav a:hover { color: var(--ink); background: var(--raised); }
 .nav-sidebar-nav a.active { color: var(--accent); background: var(--raised); border-left-color: var(--accent); }
+.nav-sidebar-scheme { padding: 0 18px 10px; }
+.nav-sidebar-scheme .scheme-switch { width: 100%; background-color: var(--raised); border-color: var(--line); }
 
 /* --- hero --- */
 .hero { padding: 72px 0 32px; }
@@ -311,6 +318,7 @@ html[data-theme="light"] .theme-switch .icon-moon { display: block; }
 .card h3 { margin: 0 0 8px; font-size: 15px; }
 .card h3 .glyph { color: var(--accent); margin-right: 6px; }
 .card p { margin: 0; color: var(--ink-soft); font-size: 13.5px; }
+
 /* Inline code inside a card/sub: a token-colored chip on the code-bg. */
 .card code, .section .sub code, .lede code, .band code {
   font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -374,7 +382,7 @@ table.attacks td .why { color: var(--ink-soft); font-size: 12.5px; }
      the gaps tighten, and the wordmark may shrink - so the burger, the only
      menu control below 640px, can never land off-screen (the 431px overflow). */
   .brand-badge { display: none; }
-  .brand { min-width: 0; overflow: hidden; white-space: nowrap; }
+  .brand { min-width: 0; }
   .nav-inner { gap: 8px; }
   .nav-right { gap: 4px; }
 }

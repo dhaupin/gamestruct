@@ -81,7 +81,7 @@ test('the gate bites: a required surface that loses its link is refused', () => 
 
 test('the gate bites: a link naming the wrong package is refused', () => {
   const rel = 'docs/_layouts/default.html'
-  const stale = read(rel).replace(new RegExp(NPM, 'g'), 'https://www.npmjs.com/package/not-this-package')
+  const stale = read(rel).replace(new RegExp(NPM, 'g'), 'https://www.npmjs.com/package/not-this-package').replace(PLACEHOLDER, 'https://www.npmjs.com/package/not-this-package')
   assert.notEqual(stale, read(rel), 'the fixture must actually retarget the link')
   assert.notEqual(parityProblem(rel, stale), null, 'a link naming another package must be refused')
 })
