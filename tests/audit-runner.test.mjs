@@ -236,3 +236,31 @@ test('audit CLI: --map-nodes folds a world door that serves no nodes', async () 
         await new Promise((r) => server.close(r));
     }
 });
+
+test('audit CLI: --map-nodes takes a PACKAGE SPECIFIER, not only a path', async () => {
+    // The documented adapter is a subpath export. Making a host write a hop
+    // file (or a node_modules path) to reach it was a papercut with a real
+    // cost: the flag and the docs named different things.
+    const server = createServer((req, res) => {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({
+            ok: true,
+            scene: 'Login',
+            in_world: false,
+            actions: [
+                { id: 'ui:Login/Buttons/LoginButton', kind: 'button', action: 'Log in', disabled: false },
+                { id: 'ui:Login/Form/UsernameField', kind: 'lineedit', action: 'Username', disabled: false, value: '' },
+            ],
+        }));
+    });
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    try {
+        const r = await runCli(['--door', 'http://127.0.0.1:' + server.address().port,
+            '--map-nodes', 'gamestruct/adapters/synmergia', '--json']);
+        assert.equal(r.code, 0, r.stderr + r.stdout);
+        const report = JSON.parse(r.stdout);
+        assert.ok(report.nodes >= 2, 'the adapter folded the world snapshot: ' + JSON.stringify(report));
+    } finally {
+        await new Promise((r) => server.close(r));
+    }
+});

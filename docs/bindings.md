@@ -64,7 +64,7 @@ stdio bridge joins them without adding semantics: every call delegates to the
 SAME handler above, over a bridge rebuilt from the door's current snapshot.
 
 ```bash
-gamestruct mcp --door http://127.0.0.1:3789 [--map-nodes <module>] [--token <t>]
+gamestruct mcp --door http://127.0.0.1:3789 [--map-nodes <path|package>] [--token <t>]
 ```
 
 A door that requires a bearer token takes it from `--token` or, better, from

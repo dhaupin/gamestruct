@@ -6,6 +6,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### 2026-12-04 - --map-nodes takes a package specifier
+
+- **the documented adapter was unreachable from the documented flag.**
+  `--map-nodes` and `--embedded` resolved their value with
+  `pathToFileURL(resolve(v))`, so `gamestruct/adapters/synmergia` -- a subpath
+  export, and the module a world actually means -- was looked up as
+  `./gamestruct/adapters/synmergia` and never found. Every host that used the
+  flag had to write a one-line hop file (`export { doorNodes } from
+  'gamestruct/adapters/synmergia'`) or spell out `node_modules/...`. The value
+  is now a PATH when it exists or starts with `.`, `/` or `file:`, and a
+  PACKAGE SPECIFIER otherwise, so both forms work and the old one is
+  unchanged. No rule moved: the CLI gained a resolver, not a semantic.
+
 ### 2026-12-04 - the eyes refuse a scriptable image (SPEC v1.9, N23)
 
 - **an svg capture is a document, not an image.** N23 accepted any

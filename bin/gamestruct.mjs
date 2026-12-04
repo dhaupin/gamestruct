@@ -117,7 +117,8 @@ options:
   --door <url>            audit a running HTTP door
   --embedded <module>     audit an embedded facade (a module exporting
                           { facade } or { callbacks, read })
-  --map-nodes <module>    fold a world door's own snapshot into nodes
+  --map-nodes <module>    fold a world door's own snapshot into nodes (a
+                          path, or a package specifier)
   --wait-for <json>       settle on a field-match predicate first
   --timeout <ms>          the settle timeout (default 5000)
   --allow-duplicate a,b   allow one exact duplicate pair (repeatable)
@@ -213,7 +214,8 @@ usage:
 
 options:
   --door <url>            the running HTTP door (127.0.0.1 by default in worlds)
-  --map-nodes <module>    fold a world door's own snapshot into nodes
+  --map-nodes <module>    fold a world door's own snapshot into nodes (a
+                          path, or a package specifier)
                           (the adapter's doorNodes; omit for a door serving nodes)
   --token <t>             bearer token for the door (or GAMESTRUCT_TOKEN;
                           prefer the env var: argv is visible in ps)
@@ -400,8 +402,19 @@ async function runAuditCommand(args) {
     return exitCode;
 }
 
+/**
+ * A `--map-nodes` / `--embedded` value is a PATH first and a PACKAGE SPECIFIER
+ * second. `gamestruct/adapters/synmergia` is the module a host usually means,
+ * and forcing it to write a one-line hop file (or a node_modules path) made
+ * the documented adapter unreachable from the documented flag.
+ */
+async function importModule(spec) {
+    const isPath = spec.startsWith('.') || spec.startsWith('/') || spec.startsWith('file:') || existsSync(spec);
+    return import(isPath ? pathToFileURL(resolve(spec)).href : spec);
+}
+
 async function loadFacade(path) {
-    const mod = await import(pathToFileURL(resolve(path)).href);
+    const mod = await importModule(path);
     let facade = mod.facade || mod.default;
     if (typeof facade === 'function' && typeof facade.observe !== 'function') facade = await facade();
     if (!facade || typeof facade.observe !== 'function') {
@@ -416,7 +429,7 @@ async function loadFacade(path) {
 }
 
 async function loadMapNodes(path) {
-    const mod = await import(pathToFileURL(resolve(path)).href);
+    const mod = await importModule(path);
     const fn = mod.doorNodes || mod.mapNodes || mod.default;
     if (typeof fn !== 'function') throw new Error('--map-nodes module must export a function');
     return fn;
