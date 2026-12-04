@@ -92,12 +92,17 @@ web/scripts/build-status.mjs  the family-status@1 emitter (writes web/public/sta
 SPEC.md                   the normative contract (spec revision v1.9, rules N1..N39; N22-N24 = the eyes, N25-N26 = the client transport, N27 = the embedded boundary, N28-N29 = the wire honesty, N30-N31 = the audit's name laws and runner, N32 = the rows fold, N33 = MCP over stdio, N34 = the predicate vocabulary, N35 = the approval gate, N36-N38 = the wire, ring and buffer ceilings, N39 = a labeled perception tree)
 DEPLOY.md                 the release runbook (the OIDC release ladder; the 0.9.0 bootstrap + phone lane as history)
 site.config.js            the site identity (see below)
+.coreforge/stamp.json     the coreforge 1.1.1 shell stamp (the theme rig;
+                          `npm run check` runs `coreforge sync --check`)
 ```
 
 ## House rules
 
 1. **Zero dependencies.** The library must stay dependency-free. `fetch` is
-   the only global it leans on (Node >= 18).
+   the only global it leans on (Node >= 18). The devDependencies
+   (`coreforge` for the site shell, `packstruct` for the pack gates) are
+   tooling: `lib/` never imports them, and the published package carries
+   neither.
 2. **Tabs? No — 4 spaces, ESM, single quotes, semicolons.** Match the
    existing files. `node --check` must pass on every module.
 3. **The spec is normative.** If code and `SPEC.md` disagree, the code is the
@@ -129,7 +134,7 @@ site.config.js            the site identity (see below)
 
 ```bash
 npm test          # version-truth + the suite + the ladder legs (must be green)
-npm run check     # node --check every module + sync + the self-checks
+npm run check     # node --check + the coreforge sync gate + the self-checks + the packs
 npm run doctor    # eyeball both lanes on a demo surface
 npx gamestruct tui   # eyeball the terminal host (piped prints one frame)
 ```
