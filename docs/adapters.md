@@ -253,6 +253,14 @@ contract's job, not the world's.
 it, and `treeFromNodes` ingests a SPEC node list from a door that serves
 `nodes` directly. A world that already emits a tree never calls any of them.
 
+A CLIENT should not have to know which of the three a door chose. Ask
+`surfaceNodes(snapshot, mapNodes)` and it answers with the node list whichever
+shape the door served - a host `mapNodes` fold first, then SPEC `nodes`, then
+`rows` folded through the same N32 fold - or `null` when the snapshot
+describes no surface at all. The audit, `gamestruct mcp`, and the vant
+client's `catalog`/`find`/`pursueOne` all ask it, which is why a rows door is
+auditable and agent-drivable with no adapter at all.
+
 ## eyestruct - the eyes (a capture adapter)
 
 `see` is optional (SPEC N22-N24): a surface with a renderer answers with a

@@ -570,6 +570,34 @@ test('vant adapter: pursueOne folds a world door through mapNodes (not just snap
     assert.deepEqual(sent[0], { id: 'world:wolf_1', verb: 'activate' });
 });
 
+test('vant adapter: pursueOne, find and catalog all see a rows door', async () => {
+    // A v1.5 door serves flat rows and nothing else. Every consumer of the
+    // snapshot used to answer that with "no nodes", so the agent lane was
+    // blind to exactly the door that describes the most surface.
+    const sent = [];
+    const rows = [
+        { id: 'ui:HUD/Start', kind: 'button', role: 'button', name: 'Start game', actions: ['activate'] },
+        { id: 'ui:HUD/Status', kind: 'label', role: 'status', name: 'You are dead', live: true },
+    ];
+    const client = new DoorClient({
+        url: 'http://door.example',
+        fetch: async (_url, init) => {
+            const body = init && init.body ? JSON.parse(init.body) : null;
+            if (body && body.id) { sent.push(body); return { ok: true, json: async () => ({ ok: true, id: body.id }) }; }
+            return { ok: true, json: async () => ({ ok: true, surface: 'hud', canSee: false, rows }) };
+        },
+    });
+    const found = await client.find({ role: 'button' });
+    assert.equal(found && found.id, 'ui:HUD/Start');
+    const cat = await client.catalog();
+    assert.equal(cat.ok, true);
+    assert.ok(cat.tools.some((t) => t._handle === 'ui:HUD/Start'), JSON.stringify(cat.tools));
+    const res = await pursueOne(client);
+    assert.equal(res.ok, true);
+    assert.equal(res.handle, 'ui:HUD/Start');
+    assert.deepEqual(sent[0], { id: 'ui:HUD/Start', verb: 'activate' });
+});
+
 test('vant adapter: pursueOne does exactly one act', async () => {
     const b = demo();
     let acts = 0;
