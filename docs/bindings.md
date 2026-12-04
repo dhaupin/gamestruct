@@ -119,12 +119,24 @@ const door = createDoor(bridge)
 
 // CLIENT side (the page, the brain): wrap the raw callbacks + a reader.
 const facade = createFacade({
-  callbacks: { observe, act, events },   // each (jsonString) => void
-  read: () => window.__synAgentResult,   // YOUR side channel, injected
+  callbacks: { observe, act, events, see },  // each (jsonString) => void; see is OPTIONAL
+  read: () => window.__synAgentResult,       // YOUR side channel, injected
 })
 const snap = facade.observe()            // a parsed object
 await facade.act('ui:start')             // JSON in, JSON published out
+facade.canSee                            // true only when the host bound `see`
+await facade.see({ label: 'menu' })      // the eyes: JSON in, a descriptor back
 ```
+
+The eyes are optional here for the same reason they are everywhere: a surface
+with no renderer must not pretend. A host that can capture binds a fourth
+callback; one that cannot binds nothing, `facade.canSee` answers `false`, and
+the facade refuses with `{ ok:false, reason: 'this surface has no eyes' }` -
+before the client asks, not after. A capture crosses the same way as every
+other primitive (JSON text in, JSON published out, decoded client-side), and a
+host may return a promise when the capture has to render a frame. The
+descriptor is the same shape either way, whether it carries a bounded `data:`
+URL (N23) or inline bytes.
 
 The side channel is **injected, never assumed** - naming a host's global in
 the contract would bake one implementation into it. The reference client
