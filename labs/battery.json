@@ -18,6 +18,7 @@
     "a sighted surface answers see() and advertises the see tool",
     "see() over the mcp tool call lands on bridge.see()",
     "the SAME handle drives both lanes",
+    "a rows surface is one tree, and both lanes agree on it (N32)",
     "waitFor resolves when a predicate holds",
     "waitFor times out honestly",
     "embedded binding carries text and publishes (N27)",

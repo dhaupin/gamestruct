@@ -6,6 +6,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### 2026-12-04 - the battery contract is checked before CI, not after
+
+- **a new self-check went green locally and red in CI.** `labs/battery.json`
+  is the committed contract the status emitter reconciles the live battery
+  against: an unlisted check reads RED, because an unaccounted-for check is a
+  silently-shrunk green. That reconcile ran only in the Cloudflare build, so
+  adding a check without its contract line passed `npm test` and
+  `npm run check` and failed the deploy. `tests/status.test.mjs` now runs the
+  same rule locally: every live check is listed, every listed check is live,
+  and no name appears twice.
+
 ### 2026-12-04 - the audit can read a rows door
 
 - **`gamestruct audit --door` refused the better half of the surface.** A door

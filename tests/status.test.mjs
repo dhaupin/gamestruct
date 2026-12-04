@@ -36,3 +36,20 @@ test('status: the page CSP connect-src covers every sibling origin the island fe
     );
   }
 });
+
+test('status: every live self-check is registered in labs/battery.json', async () => {
+    // The status emitter reconciles the LIVE battery against the committed
+    // contract and reads RED for an unlisted check (a silently-shrunk green is
+    // refused). That reconcile ran only in the Cloudflare build, so a check
+    // added without its contract line was green locally and red in CI. This is
+    // the same rule, one step earlier.
+    const { runSelfChecks } = await import('../lib/selfcheck.mjs');
+    const contract = JSON.parse(readFileSync(join(REPO_ROOT, 'labs', 'battery.json'), 'utf8'));
+    const live = (await runSelfChecks()).rows.map((c) => c.name);
+    const listed = new Set(contract.checks);
+    assert.deepEqual(live.filter((n) => !listed.has(n)), [],
+        'a live check is unaccounted for in labs/battery.json');
+    assert.deepEqual(contract.checks.filter((n) => !live.includes(n)), [],
+        'labs/battery.json names a check the battery no longer runs');
+    assert.equal(new Set(contract.checks).size, contract.checks.length, 'the contract lists a name twice');
+});
