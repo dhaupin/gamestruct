@@ -63,9 +63,10 @@ async function serve(handler) {
     return { server, url: 'http://127.0.0.1:' + server.address().port };
 }
 
-async function runCli(args) {
+async function runCli(args, env = {}) {
     try {
-        const { stdout, stderr } = await execFileAsync(process.execPath, [BIN, 'audit', ...args], { timeout: 20000 });
+        const { stdout, stderr } = await execFileAsync(process.execPath, [BIN, 'audit', ...args],
+            { timeout: 20000, env: { ...process.env, ...env } });
         return { code: 0, stdout, stderr };
     } catch (err) {
         return { code: err.code, stdout: err.stdout || '', stderr: err.stderr || '' };
@@ -116,6 +117,30 @@ test('audit CLI: a defective HTTP door exits 1, and --json names both handles', 
     } finally {
         await new Promise((r) => server.close(r));
     }
+});
+
+test('audit CLI: a token-protected door is audited with --token, and refused without it', async () => {
+    const { server, url } = await serve(createHandler(cleanBridge(), { token: 'sekret' }));
+    try {
+        const blind = await runCli(['--door', url]);
+        assert.equal(blind.code, 2, 'a door that answers 401 is unreachable, not clean: ' + blind.stdout);
+
+        const named = await runCli(['--door', url, '--token', 'sekret']);
+        assert.equal(named.code, 0, named.stderr);
+        assert.match(named.stdout, /^PASS/);
+
+        const env = await runCli(['--door', url], { GAMESTRUCT_TOKEN: 'sekret' });
+        assert.equal(env.code, 0, 'GAMESTRUCT_TOKEN is honoured: ' + env.stderr);
+        assert.match(env.stdout, /^PASS/);
+    } finally {
+        await new Promise((r) => server.close(r));
+    }
+});
+
+test('audit CLI: a value flag with no value is a usage error, not a silent empty', async () => {
+    const r = await runCli(['--door', 'http://127.0.0.1:1', '--token']);
+    assert.equal(r.code, 2);
+    assert.match(r.stderr, /--token needs a value/);
 });
 
 test('audit CLI: an unreachable door exits 2, never 0 or 1', async () => {

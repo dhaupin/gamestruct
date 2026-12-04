@@ -67,6 +67,12 @@ SAME handler above, over a bridge rebuilt from the door's current snapshot.
 gamestruct mcp --door http://127.0.0.1:3789 [--map-nodes <module>] [--token <t>]
 ```
 
+A door that requires a bearer token takes it from `--token` or, better, from
+`GAMESTRUCT_TOKEN`: an MCP server is long-lived, and argv is readable by every
+user on the host (`ps`, `/proc/<pid>/cmdline`) for the whole session. The same
+env var feeds `gamestruct audit --door`, which is the only way to run the a11y
+gate against a door that answers `401` without one.
+
 ```js
 import { createRemoteHandler, runStdio } from 'gamestruct/mcp-stdio'
 import { DoorClient } from 'gamestruct/adapters/vant'

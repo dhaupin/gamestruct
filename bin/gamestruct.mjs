@@ -26,6 +26,27 @@ import { DoorClient } from '../lib/adapters/vant.mjs';
 import { runStdio } from '../lib/mcp-stdio.mjs';
 import * as tui from '../lib/hosts/tui.mjs';
 
+const VALUE_FLAGS = new Set(['--door', '--token', '--embedded', '--map-nodes', '--wait-for',
+    '--timeout', '--name', '--out', '--global', '--allow-duplicate']);
+const KNOWN_FLAGS = new Set([...VALUE_FLAGS, '--json', '--check', '--help', '-h']);
+
+/** A value flag followed by nothing (or by another flag) is a usage error:
+ *  without this, `--token --name x` silently took "--name" as the token. */
+function missingFlagValue(args) {
+    for (let i = 0; i < args.length; i++) {
+        if (!VALUE_FLAGS.has(args[i])) continue;
+        const v = args[i + 1];
+        if (v === undefined || KNOWN_FLAGS.has(v)) return args[i];
+    }
+    return null;
+}
+
+/** The door token: a long-lived MCP server would otherwise publish its
+ *  credential in `ps` / /proc/<pid>/cmdline for the whole session. */
+function doorToken(flag) {
+    return flag || process.env.GAMESTRUCT_TOKEN || '';
+}
+
 const argv = process.argv.slice(2);
 const verb = argv[0] || 'help';
 
@@ -88,7 +109,7 @@ function printAuditHelp() {
     console.error(`gamestruct audit ${VERSION} — the a11y gate over a wire
 
 usage:
-  gamestruct audit --door <url> [--json]
+  gamestruct audit --door <url> [--token <t>] [--json]
   gamestruct audit --embedded <module> [--json]
   gamestruct audit --door <url> --map-nodes <module> [--json]
 
@@ -194,7 +215,8 @@ options:
   --door <url>            the running HTTP door (127.0.0.1 by default in worlds)
   --map-nodes <module>    fold a world door's own snapshot into nodes
                           (the adapter's doorNodes; omit for a door serving nodes)
-  --token <t>             bearer token for the door
+  --token <t>             bearer token for the door (or GAMESTRUCT_TOKEN;
+                          prefer the env var: argv is visible in ps)
   --name <n>              the MCP server name (default: gamestruct:door)
   --wait-for <json>       settle on a field-match predicate before serving
   --timeout <ms>          the settle timeout (default 15000)
@@ -205,6 +227,12 @@ exit: 0 on EOF, 2 when the door is unreachable at startup
 }
 
 async function runMcpCommand(args) {
+    const missing = missingFlagValue(args);
+    if (missing) {
+        console.error('mcp: ' + missing + ' needs a value');
+        printMcpHelp(console.error);
+        return EXIT_UNREACHABLE;
+    }
     const opts = { timeoutMs: 15000 };
     let mapNodesPath = null;
     let waitForRaw = null;
@@ -259,7 +287,7 @@ async function runMcpCommand(args) {
         }
     }
 
-    const client = new DoorClient({ url: opts.door, token: opts.token, mapNodes: opts.mapNodes });
+    const client = new DoorClient({ url: opts.door, token: doorToken(opts.token), mapNodes: opts.mapNodes });
     // A door that is not up yet is a startup failure, not a stream of errors:
     // the host starts the game, then the bridge. --wait-for settles instead.
     let ready;
@@ -282,12 +310,21 @@ async function runAuditCommand(args) {
     let mapNodesPath = null;
     let waitForRaw = null;
 
+    const missing = missingFlagValue(args);
+    if (missing) {
+        console.error('audit: ' + missing + ' needs a value');
+        printAuditHelp(console.error);
+        return EXIT_UNREACHABLE;
+    }
+
     for (let i = 0; i < args.length; i++) {
         const a = args[i];
         if (a === '--json') {
             opts.json = true;
         } else if (a === '--door') {
             opts.door = args[++i];
+        } else if (a === '--token') {
+            opts.token = args[++i];
         } else if (a === '--embedded') {
             embeddedPath = args[++i];
         } else if (a === '--map-nodes') {
@@ -347,6 +384,7 @@ async function runAuditCommand(args) {
         }
     }
 
+    opts.token = doorToken(opts.token);
     const { exitCode, report } = await runAudit(opts);
     if (opts.json) {
         console.log(JSON.stringify(report, null, 2));

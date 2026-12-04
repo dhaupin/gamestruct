@@ -60,8 +60,13 @@ is the name laws (N30) and the audit runner (N31) over a wire.
 ```bash
 gamestruct audit --door http://127.0.0.1:3789
 gamestruct audit --door http://127.0.0.1:3789 --json
+gamestruct audit --door http://127.0.0.1:3789 --token <t>   # or GAMESTRUCT_TOKEN
 gamestruct audit --embedded ./dist/embedded.mjs
 ```
+
+A door that answers `401` is unreachable to the audit (`2`), so a token-gated
+door needs its token: `--token` works, but `GAMESTRUCT_TOKEN` is the better
+habit - argv is visible to every user on the host for the life of the process.
 
 Exit `0` clean, `1` when the audit found problems, `2` when the door is
 unreachable or serves no surface. `--map-nodes <module>` folds a world door's

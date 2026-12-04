@@ -24,6 +24,25 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   live script URL. A capture URL that carries leading or trailing whitespace,
   or any C0/DEL character, is now refused by name instead of trimmed.
 
+### 2026-12-04 - the audit can reach a door that asks for a token
+
+- **`gamestruct audit --door` could not authenticate.** `runAudit` built its
+  client without the door's bearer token, so a token-gated door answered `401`
+  and the audit law (N30/N31) reported `2 unreachable` -- a gate that silently
+  cannot run against the only doors that need a gate. The token is now carried
+  through, `--token <t>` is a flag on `audit`, and both `audit` and `mcp` take
+  it from `GAMESTRUCT_TOKEN` when the flag is absent.
+- **the env var is the safer habit.** An MCP server is long-lived, so a token
+  passed in argv stays readable by every user on the host (`ps`,
+  `/proc/<pid>/cmdline`) for the whole session. The help and the docs now say
+  so and show the env form first.
+- **a flag with no value is a usage error.** `--token --name x` used to take
+  `"--name"` as the token and then fail somewhere confusing; a value flag that
+  is last, or followed by another known flag, now refuses by name with exit `2`.
+- **the landing's `/what` description fits.** It was 166 characters, one over
+  the prerender's 70-165 band, so every build printed an SEO warning. Trimmed
+  to 162; `prestruct` now reports `0 failures, 0 warnings`.
+
 ## [1.6.0] - 2026-12-02
 
 ### 2026-12-02 - the last cut: the wire declares its verbs, the eyes borrow a page

@@ -898,3 +898,44 @@ trailing whitespace or any C0/DEL character -- refused, not trimmed, because
 trimming launders the intent and hides it from the check.
 
 **Gates.** 244 + 37 pass, `npm run check` 41, packs 10/10.
+
+## 2026-12-04r - the gate that could not reach the door
+
+The theme pass landed (coreforge 1.1.1, 12 PRs) and the library came through
+untouched, so this round aimed at the surfaces the theme pass created and at
+the one integration path the last round never tried: a door that asks for a
+token.
+
+**The finding that matters.** `gamestruct audit --door` built its `DoorClient`
+without `opts.token` -- and had no `--token` flag at all. So the audit law
+(N30/N31) could not run against a token-gated door: it got `401`, called it
+`2 unreachable`, and a CI gate built on it would have been green only because
+it never looked. synmergia's L4 work (per-principal tokens, a proxy in front)
+makes that the normal shape of a door, not an edge case. The token now rides
+through to the client, `--token` exists on `audit`, and both `audit` and `mcp`
+fall back to `GAMESTRUCT_TOKEN`.
+
+**The habit, not just the flag.** A long-lived MCP server publishes its argv in
+`ps` and `/proc/<pid>/cmdline` for the whole session, so `--token` is the worse
+of the two forms. The env var is documented first, in the help and in
+`docs/cli.md` / `docs/bindings.md`.
+
+**The parser.** `--token --name x` silently took `"--name"` as the token. A
+value flag that is last, or followed by another known flag, is now a named
+usage error (exit `2`) in both `audit` and `mcp`.
+
+**The site.** `npm run build:web` builds 8/8 pages clean, and the prerender's
+SEO audit had one standing warning: `/what`'s description was 166 characters
+against a 70-165 band. Trimmed to 162; the build now reports `0 failures, 0
+warnings`.
+
+**What held.** Every one of the 24 export subpaths resolves from a PACKED
+install (`npm pack` -> install -> import), the packed tarball carries only
+`bin/`, `lib/`, `packs/`, `SPEC.md`, `LICENSE` and the two docs, the bin runs
+from that install and passes its own 41 self-checks, every subpath the docs
+name exists in the map, the browser-facing entry (`embedded`) has no `node:`
+import in its closure, `coreforge sync` is idempotent (a second run leaves the
+tree clean), and the CLI exit codes are honest across misuse (`0` help, `2`
+usage, `1` unknown verb).
+
+**Gates.** 248 + 37 pass, `npm run check` 41 + packs 10/10, web build 8/8.

@@ -37,8 +37,8 @@ function demoBridge(opts = {}) {
 }
 
 /** Start a REAL http door from a bridge; returns its base url + a closer. */
-async function startDoor(bridge) {
-    const handler = httpHandler(bridge);
+async function startDoor(bridge, opts = {}) {
+    const handler = httpHandler(bridge, opts);
     const server = http.createServer(async (req, res) => {
         let body = '';
         for await (const chunk of req) body += chunk;
@@ -259,6 +259,35 @@ test('the CLI serves a door on stdio (spawned, --map-nodes, --door)', async () =
     } finally {
         await door.close();
     }
+});
+
+test('the CLI takes the door token from GAMESTRUCT_TOKEN, not only argv', async () => {
+    const { bridge } = demoBridge();
+    const door = await startDoor(bridge, { token: 'sekret' });
+    try {
+        const child = spawn(process.execPath, [BIN, 'mcp', '--door', door.url], {
+            stdio: ['pipe', 'pipe', 'pipe'],
+            env: { ...process.env, GAMESTRUCT_TOKEN: 'sekret' },
+        });
+        let stdout = '';
+        let stderr = '';
+        child.stdout.on('data', (d) => { stdout += d; });
+        child.stderr.on('data', (d) => { stderr += d; });
+        child.stdin.end(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }) + '\n');
+        const code = await new Promise((resolve) => child.on('close', resolve));
+        assert.equal(code, 0, stderr);
+        const line = JSON.parse(stdout.split('\n').filter(Boolean)[0]);
+        assert.ok(line.result.tools.length > 0, 'a token from the environment authenticates the door');
+    } finally {
+        await door.close();
+    }
+});
+
+test('the CLI refuses a value flag with no value (exit 2, named)', () => {
+    const res = spawnSync(process.execPath, [BIN, 'mcp', '--door', 'http://127.0.0.1:1', '--token'],
+        { input: '', encoding: 'utf8', timeout: 30000 });
+    assert.equal(res.status, 2);
+    assert.match(res.stderr, /--token needs a value/);
 });
 
 test('the CLI refuses an unreachable door at startup (exit 2)', async () => {
