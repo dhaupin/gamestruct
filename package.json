@@ -77,8 +77,8 @@
     "node": ">=18"
   },
   "devDependencies": {
-    "packstruct": "1.1.4",
-    "coreforge": "1.1.2"
+    "coreforge": "1.1.3",
+    "packstruct": "1.1.4"
   },
   "repository": {
     "type": "git",
