@@ -25,8 +25,6 @@
  *   <pre-island data-pre-island="promo-banner" data-pre-load="idle" />
  */
 
-import FamilyStatusIsland from './components/FamilyStatusIsland.jsx'
-
 export const islands = {
-  'family-status': FamilyStatusIsland,
+  // 'your-island': YourIsland,
 }

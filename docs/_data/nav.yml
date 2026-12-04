@@ -7,9 +7,9 @@
     url: /
   - title: Start here
     url: /start/
-  - title: Why gamestruct
+  - title: Why
     url: /why/
-  - title: What gamestruct is
+  - title: What
     url: /what/
   - title: About
     url: /about/
@@ -41,10 +41,10 @@
 - title: Surfaces
   items:
   - title: Landing site
-    url: https://gamestruct.creadev.org/
+    url: '{{ site.url }}'
   - title: npm package
-    url: https://www.npmjs.com/package/gamestruct
+    url: '{{ site.npm_url }}'
   - title: GitHub repo
-    url: https://github.com/dhaupin/gamestruct
+    url: '{{ site.repo }}'
   - title: SPEC.md source
-    url: https://github.com/dhaupin/gamestruct/blob/main/SPEC.md
+    url: '{{ site.repo }}/blob/main/SPEC.md'
