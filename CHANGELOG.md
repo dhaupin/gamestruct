@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-04
+
 ### 2026-12-04 - the terminal host can drive a real door
 
 - **`gamestruct tui --door <url>`.** The terminal host rendered only the
