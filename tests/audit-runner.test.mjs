@@ -264,3 +264,51 @@ test('audit CLI: --map-nodes takes a PACKAGE SPECIFIER, not only a path', async 
         await new Promise((r) => server.close(r));
     }
 });
+
+test('audit CLI: a door that serves ROWS is folded, no mapNodes needed (N32)', async () => {
+    // Since v1.5 a door may describe its whole surface as rows, and that is
+    // the only description that carries the static labels and live regions.
+    // The audit refused it ("observe served no nodes"), so the better surface
+    // could not be audited at all.
+    const server = createServer((req, res) => {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({
+            ok: true,
+            surface: 'hud',
+            rows: [
+                { id: 'ui:HUD/Start', kind: 'button', role: 'button', name: 'Start game', actions: ['activate'] },
+                { id: 'ui:HUD/Status', kind: 'label', role: 'status', name: 'You are dead', live: true },
+            ],
+        }));
+    });
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    try {
+        const r = await runCli(['--door', 'http://127.0.0.1:' + server.address().port, '--json']);
+        assert.equal(r.code, 0, r.stderr + r.stdout);
+        const report = JSON.parse(r.stdout);
+        assert.equal(report.surface, 'hud');
+        assert.ok(report.nodes >= 3, 'rows folded into nodes: ' + JSON.stringify(report));
+    } finally {
+        await new Promise((r) => server.close(r));
+    }
+});
+
+test('audit CLI: a rows door with a glyph is still failed by name', async () => {
+    const server = createServer((req, res) => {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({
+            ok: true,
+            surface: 'hud',
+            rows: [{ id: 'ui:HUD/Pause', kind: 'button', role: 'button', name: 'P', actions: ['activate'] }],
+        }));
+    });
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    try {
+        const r = await runCli(['--door', 'http://127.0.0.1:' + server.address().port, '--json']);
+        assert.equal(r.code, 1, r.stderr + r.stdout);
+        const report = JSON.parse(r.stdout);
+        assert.ok(report.problems.some((p) => p.id === 'ui:HUD/Pause' && /glyph/.test(p.problem)), JSON.stringify(report));
+    } finally {
+        await new Promise((r) => server.close(r));
+    }
+});

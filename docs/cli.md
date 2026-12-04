@@ -69,10 +69,12 @@ door needs its token: `--token` works, but `GAMESTRUCT_TOKEN` is the better
 habit - argv is visible to every user on the host for the life of the process.
 
 Exit `0` clean, `1` when the audit found problems, `2` when the door is
-unreachable or serves no surface. `--map-nodes <module>` folds a world door's
-own snapshot shape first; `--wait-for '<json>'` settles before auditing;
-`--allow-duplicate a,b` excuses one exact duplicate pair you have decided is
-lawful.
+unreachable or serves no surface. The surface is taken from the door in this
+order: SPEC `nodes`, the host's own `--map-nodes <module>` fold, then the flat
+`rows` a v1.5 door serves (folded with the same N32 fold every other client
+uses, so the audit sees the static labels and live regions too).
+`--wait-for '<json>'` settles before auditing; `--allow-duplicate a,b` excuses
+one exact duplicate pair you have decided is lawful.
 
 ## gamestruct predicates
 

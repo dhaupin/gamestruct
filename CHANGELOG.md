@@ -6,6 +6,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### 2026-12-04 - the audit can read a rows door
+
+- **`gamestruct audit --door` refused the better half of the surface.** A door
+  that describes its surface as flat `rows` (SPEC N32, the v1.5 shape) was
+  told "observe served no nodes", because the runner only looked at `nodes`
+  and at the host's `--map-nodes` fold. `rows` is the ONLY description that
+  carries the static labels, the progress bars and the live regions, so the
+  gate could not audit the part of the surface a screen reader spends most of
+  its time in. The runner now falls back to `rowsToNodes` (the same N32 fold
+  every other client uses) and audits that; `nodes` still wins when a door
+  serves both, and a `--map-nodes` fold still wins over `rows`. No rule moved
+  and no host has to change: a door that serves `nodes` sees the identical
+  report.
+
 ### 2026-12-04 - --map-nodes takes a package specifier
 
 - **the documented adapter was unreachable from the documented flag.**
