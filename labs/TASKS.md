@@ -3,6 +3,25 @@
 Operational history. Stable conventions live in `AGENTS.md`; the normative
 contract lives in `SPEC.md`.
 
+## 2026-12-04 -- an image descriptor says it is an image, and who took it (1.7.1)
+
+Synmergia's #171 asked for one capture lane: the door's frame and the browser
+rig's frame should be the same artifact. Doing that swap found the adapter
+answering `{ ok, mime, path, url, bytes, width, height }` with **no `mode`** -
+and SPEC N39 tells a client to branch on `mode` before treating a `see` answer
+as an image. The door always answered `mode: "image"`; the adapter answered
+neither image nor structure, so the family's own frame was unlabelled to a
+client that follows the spec. Nothing broke only because every client so far
+checked `path`/`url` first.
+
+`createSeeAdapter` now stamps `mode: "image"` on every capture and a
+`provider` naming the lane that took it: `eyestruct` for a spot, `session` for a
+host's own capture (or whatever the host named). SPEC's reference paragraph says
+both, and three assertions in `tests/eyes-adapter.test.mjs` pin them - including
+that a host capture is not labelled `eyestruct`.
+
+Released 1.7.1 through the OIDC ladder: publish -> release -> verify, all green.
+Synmergia pins `^1.7.1` and its `test:see-parity` refuses a second pin drifting.
 ## 2026-12-04 - 1.7.0: the human lane gets a door, and the release ships
 
 The two seams the rows work left open, then the cut.
