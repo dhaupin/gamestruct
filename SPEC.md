@@ -80,6 +80,12 @@ restrictive: a host that captures raster images (png, jpeg, webp, gif, avif,
 bmp) is conformant exactly as it was, and a host that never captures is
 unaffected.
 
+**v1.10** is the wait that stopped paying for a surface that did not change:
+**N40** (a boundary `wait_for` polls the host's change mark and re-observes on
+a heartbeat, instead of rebuilding the whole snapshot every 25 ms). Purely
+additive: a host that offers no mark keeps the whole-surface poll it had, and
+the answer shapes are unchanged.
+
 ---
 
 ## 1. Why this exists
@@ -557,8 +563,8 @@ the facade reads the side channel back in the SAME turn — no await, no race.
 `lib/bindings/embedded.mjs` is the reference: `createDoor(bridge)` is the host
 half (three primitives returning JSON strings, plus `see` when the surface has
 eyes); `createFacade({ callbacks, read, clear })` is the client half (the
-four primitives returning parsed objects, `wait_for` by polling `observe`,
-and an honest blind `see`). `gamestruct bundle-embedded --out <path>
+four primitives returning parsed objects, `wait_for` by polling the host's
+change mark (N40), and an honest blind `see`). `gamestruct bundle-embedded --out <path>
 [--check]` derives the classic-script IIFE a page needs (the client half only)
 with a version banner and a deterministic body, so a host's drift guard is a
 byte compare; it refuses module syntax it cannot carry rather than emitting a
@@ -588,6 +594,43 @@ The bridge between them is a transport, and it adds no semantics:
 
 `lib/mcp-stdio.mjs` is the reference (`createRemoteHandler`, `runStdio`), and
 `gamestruct mcp --door <url> [--map-nodes <module>]` is the CLI that runs it.
+
+### 7.5 Waiting at a boundary (N40)
+
+`wait_for` is the one primitive whose cost a host pays continuously: an agent
+that waits on a world polls for as long as the wait lasts. A door that can
+park a thread (the HTTP binding holds the request) pays it once; a door that
+cannot -- an embedded boundary, a browser page, a same-process bridge -- can
+only poll, and polling the SURFACE is the expensive half. Every tick rebuilds
+and re-serializes the whole snapshot (rows, actions, the world) to answer a
+question that usually changed nothing: on a live globe, a 25 ms poll was
+**40 full surface walks a second** while an agent waited.
+
+- **N40 (a boundary wait polls a change mark, not the surface)** — a
+  `wait_for` that cannot park a thread MUST observe the surface, then
+  re-observe only when the host's **change mark** moves or when a bounded
+  **heartbeat** expires. The mark MUST be cheap to read (an integer the host
+  can answer without building a snapshot), MUST move on every event, and MUST
+  be read BEFORE the observation it describes, so a change landing between the
+  two costs one extra observation rather than being swallowed. A host that
+  offers no mark MAY be polled whole (the pre-N40 behaviour), and a host with
+  no cheap mark is not non-conformant for lacking one.
+  The heartbeat is NORMATIVE, not an optimisation: a surface can mutate
+  without emitting (a value drifting, a label rewritten by a timer), and such
+  a change MUST still satisfy the predicate within the heartbeat. A wait that
+  re-observes only on the mark is non-conformant.
+  A throwing, absent or async mark MUST degrade to the whole-surface poll,
+  never fail the wait (N21), and the wait's answer shapes MUST NOT change:
+  `{ ok:true, frame, snapshot }` on success, `{ ok:false, reason:'timeout',
+  snapshot }` on a timeout, `{ ok:false, reason:'the predicate threw: ...',
+  snapshot }` on a throwing predicate.
+
+`lib/wait.mjs` is the one owner of the loop (`awaitSurface`); the in-process
+bridge marks with its ring's frame and the embedded facade marks with the
+host's `revision` callback, normalized from a number, a numeric string, or a
+tiny JSON object. A host behind a real boundary publishes the mark as
+`{"rev": n}` on the same side channel as every other result (N27) -- the
+reference `createDoor(bridge).revision()` does exactly that.
 
 ## 8. Posture (NORMATIVE)
 
@@ -643,7 +686,9 @@ A door is **gamestruct-conformant** when it passes, at minimum:
   shape. The wire ceilings (N36), the ring's size bound (N37) and the buffer
   ceilings (N38) bind the reference bindings, ring and client, not a host's own
   door: a host that ships its own transport inherits them by copying, not by
-  conformance.
+  conformance. The boundary wait (N40) binds a door that polls a surface it
+  cannot park on: it MUST re-observe on its heartbeat, and a host that offers
+  no change mark is conformant with the whole-surface poll.
 
 `gamestruct check` runs the reference battery; `gamestruct doctor` prints both
 lanes' output for a demo surface and runs the a11y audit.

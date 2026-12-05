@@ -3,6 +3,45 @@
 Operational history. Stable conventions live in `AGENTS.md`; the normative
 contract lives in `SPEC.md`.
 
+## 2026-12-05 -- the wait stops paying for a surface that did not change (N40)
+
+The recurring theme across the bindings was that `wait_for` had four owners and
+one of them was expensive. A door that cannot park a thread -- the embedded
+boundary, a browser page, a same-process bridge -- can only poll, and every
+poll rebuilt the whole snapshot: on a 300-row surface that is 75 KB
+re-serialized 40 times a second (46 us in-process, plus the boundary crossing
+and the JSON encode on a wasm host) to answer a question that had not changed.
+
+- **N40 (SPEC v1.10)**: observe once, then read the host's cheap change mark
+  and re-observe only when it moves -- with a 250 ms heartbeat that re-observes
+  anyway, because a surface can mutate without emitting (a value drifting, a
+  label rewritten by a timer) and that change must still land. A host with no
+  mark keeps the honest whole-surface poll; a throwing or async mark degrades
+  to it; the answer shapes are unchanged.
+- **`lib/wait.mjs` is the one owner** (`awaitSurface`). `Bridge.waitFor` marks
+  with its ring frame; `bindings/embedded.mjs`'s facade marks with an optional
+  host `revision` callback, normalized from a number, a numeric string, or a
+  tiny JSON object -- and it accepts the value either returned by the callback
+  or published on the side channel (the N27 shape every other verb uses).
+  `createDoor(bridge).revision()` answers `{"rev": n}`.
+- **Measured, not asserted**: 1053x cheaper than `observe()` in-process (0.04
+  us vs 46 us); the same 600 ms wait in the real synmergia page (real bundle +
+  real `agent-client.js`, a fake host behind the boundary) went from 25 full
+  observes to 4, with 25 cheap mark reads and no latency change.
+- **`tests/rules-v1_9.test.mjs`** drives a fake clock so the edges are exact:
+  one observation per heartbeat when quiet, an immediate re-observe when the
+  mark moves, the whole-surface poll with no mark, the heartbeat catching a
+  silent change, a throwing mark that never fails the wait, and both mark
+  shapes.
+- **Found on the way**: synmergia's committed embedded bundle's banner named
+  gamestruct **1.6.0** while its pin was 1.7.1, so `build:embedded --check`
+  failed. The derived body was byte-identical (diffed after stripping the
+  banner) -- the facade has not changed since 1.6.0 -- but the banner is a
+  version claim, and the guard is a byte compare. Regenerated from the pin
+  and committed there.
+
+**Gates.** 279 + 37 pass, `npm run check` 42 checks + packs 10/10.
+
 ## 2026-12-04 -- an image descriptor says it is an image, and who took it (1.7.1)
 
 Synmergia's #171 asked for one capture lane: the door's frame and the browser
