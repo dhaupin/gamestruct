@@ -84,6 +84,23 @@ html[data-scheme="golden"][data-theme="light"] { --accent: #a06a0c; --accent-dee
 /* Jade accent trio (#19). */
 html[data-scheme="jade"] { --accent: #45cf83; --accent-deep: #2fae68; --accent-contrast: #101711; }
 html[data-scheme="jade"][data-theme="light"] { --accent: #197a4c; --accent-deep: #115c39; --accent-contrast: #ffffff; }
+/* Bestiary parchment (the civic bestiary palette): warm paper, ember accent. */
+html[data-scheme="bestiary"] {
+  --paper: #12100e; --surface: #1a1714; --raised: #241f1b;
+  --ink: #ece5d9; --ink-soft: #a2978a;
+  --accent: #e0715c; --accent-deep: #c0553f; --accent-contrast: #14100d;
+  --moss: #8fbe6f; --err: #e2665b;
+  --line: #2e2823; --code-bg: #0b0908;
+  --nav-bg: rgba(18, 16, 14, 0.88);
+}
+html[data-scheme="bestiary"][data-theme="light"] {
+  --paper: #f4efe6; --surface: #fffdf8; --raised: #eae2d4;
+  --ink: #1b1512; --ink-soft: #6b6055;
+  --accent: #8f2d24; --accent-deep: #6f221b; --accent-contrast: #f7f2e9;
+  --moss: #567a26; --err: #b04a34;
+  --line: #ddd3c2; --code-bg: #efe8d8;
+  --nav-bg: rgba(244, 239, 230, 0.88);
+}
 
 html {
   background: var(--paper);
