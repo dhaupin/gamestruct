@@ -28,6 +28,9 @@ export default {
   keywords:
     'accessibility, a11y, agents, mcp, aria, screen-reader, game, bridge, contract',
 
+  // AI-crawler policy: prestruct writes dist/robots.txt from this block.
+  robots: { aeo: { aiBots: 'allow' } },
+
   // The maker line + org (footer + the docs layout's provenance row).
   maker: { label: 'Creadev.org', url: 'https://creadev.org' },
   org: { name: 'Creadev.org', url: 'https://creadev.org' },
