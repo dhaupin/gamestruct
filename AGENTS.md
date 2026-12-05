@@ -53,6 +53,7 @@ lib/surface.mjs           the rows fold: a flat row list -> the ONE tree (N32)
 lib/presets/godot.mjs     the Godot kind -> role table (one mapping per toolkit)
 lib/mcp-stdio.mjs         the MCP stdio bridge over a running door (N33)
 lib/predicates.mjs        the shared wait_for vocabulary (N34)
+lib/wait.mjs              the boundary wait loop: poll the change mark, not the surface (N40)
 lib/approval.mjs          the approval gate's refusal shape (N35)
 lib/bundle.mjs            the embedded IIFE builder (N27, the tool)
 lib/hosts/tui.mjs           the terminal host (the human lane with no pointer)
@@ -89,7 +90,7 @@ labs/qc-*.mjs             the real-thing QC harnesses (Chromium a11y + browser l
 labs/TASKS.md             session log (operational history)
 labs/synmergia-review.md  the first world's integration review + the absorb plan
 web/scripts/build-status.mjs  the family-status@1 emitter (writes web/public/status.json)
-SPEC.md                   the normative contract (spec revision v1.9, rules N1..N39; N22-N24 = the eyes, N25-N26 = the client transport, N27 = the embedded boundary, N28-N29 = the wire honesty, N30-N31 = the audit's name laws and runner, N32 = the rows fold, N33 = MCP over stdio, N34 = the predicate vocabulary, N35 = the approval gate, N36-N38 = the wire, ring and buffer ceilings, N39 = a labeled perception tree)
+SPEC.md                   the normative contract (spec revision v1.10, rules N1..N40; N22-N24 = the eyes, N25-N26 = the client transport, N27 = the embedded boundary, N28-N29 = the wire honesty, N30-N31 = the audit's name laws and runner, N32 = the rows fold, N33 = MCP over stdio, N34 = the predicate vocabulary, N35 = the approval gate, N36-N38 = the wire, ring and buffer ceilings, N39 = a labeled perception tree, N40 = a boundary wait polls the change mark, not the surface)
 DEPLOY.md                 the release runbook (the OIDC release ladder; the 0.9.0 bootstrap + phone lane as history)
 site.config.js            the site identity (see below)
 .coreforge/stamp.json     the coreforge 1.1.1 shell stamp (the theme rig;
