@@ -6,6 +6,29 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### 2026-12-05 - a wait polls the change mark, not the whole surface
+
+- **`wait_for` rebuilt the entire snapshot 40 times a second while an agent
+  waited.** A door that cannot park a thread (the embedded boundary, a browser
+  page, a same-process bridge) can only poll, and the reference loop polled
+  `observe()` every 25 ms. On a 300-row surface that is a 75 KB snapshot
+  re-serialized 40 times a second (46 us each in-process, far more across a
+  wasm boundary) to answer a question that had not changed. N40 makes the loop
+  read the host's cheap **change mark** -- an integer that moves on every event
+  -- and re-observe only when it moves, with a **heartbeat** (250 ms default)
+  that re-observes anyway, because a surface can mutate without emitting. A
+  host that offers no mark keeps the honest whole-surface poll, a throwing or
+  async mark degrades to it, and the answer shapes are unchanged.
+- `lib/wait.mjs` is the one owner of the loop (`awaitSurface`); the in-process
+  `Bridge` marks with its ring's frame (1053x cheaper than `observe()` in the
+  measurement above) and the embedded facade marks with an optional host
+  `revision` callback, normalized from a number, a numeric string, or a tiny
+  JSON object published on the same side channel as every other result.
+  `tests/rules-v1_9.test.mjs` pins the edges with a driven clock: one
+  observation per heartbeat when quiet, an immediate re-observe when the mark
+  moves, the whole-surface poll when there is no mark, the heartbeat catching a
+  silent change, and a throwing mark that never fails the wait.
+
 ## [1.7.1] - 2026-12-04
 
 ### 2026-12-04 - an image descriptor says it is an image, and who took it
