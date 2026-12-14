@@ -165,6 +165,64 @@ test('N40: an async predicate is awaited, never truthy by accident (N3)', async 
     assert.equal(res.ok, true);
 });
 
+test('N40: a host that caches its quiet snapshot still times out', async () => {
+    // The heartbeat exists for a surface that mutates without emitting, and the
+    // cheapest host implementation answers the SAME object while nothing moved.
+    // The loop must still reach its deadline: termination cannot depend on
+    // observe() handing back a fresh identity.
+    const c = clock();
+    const cached = { n: 0 };
+    let observes = 0;
+    const res = await awaitSurface({
+        observe: () => { observes += 1; return cached; },
+        revision: () => 7,
+        test: () => false,
+        deadline: c.now() + 120,
+        step: 5,
+        heartbeat: 50,
+        now: c.now,
+        sleep: c.sleep,
+    });
+    assert.deepEqual(res, { ok: false, reason: 'timeout', snapshot: cached });
+    assert.ok(observes > 1, 'the heartbeat still re-observed the cached snapshot');
+});
+
+test('N40: an in-place mutation on a stable snapshot still lands (the heartbeat case)', async () => {
+    // A host that mutates one snapshot object and hands the same reference back
+    // is the cheapest implementation there is, and it is exactly "mutated without
+    // emitting": identity never changes, so the heartbeat must re-test anyway.
+    const c = clock();
+    const shared = { n: 0 };
+    const res = await awaitSurface({
+        observe: () => { shared.n = Math.floor(c.elapsed() / 20); return shared; },
+        revision: () => 7,
+        test: (snap) => snap.n >= 3,
+        deadline: c.now() + 5000,
+        step: 5,
+        heartbeat: 50,
+        now: c.now,
+        sleep: c.sleep,
+    });
+    assert.equal(res.ok, true);
+    assert.equal(res.snapshot, shared);
+});
+
+test('N40: a null snapshot is tested, not skipped as "already tested"', async () => {
+    const c = clock();
+    let calls = 0;
+    const res = await awaitSurface({
+        observe: () => null,
+        test: (snap) => { calls += 1; return snap === null && c.elapsed() >= 30; },
+        deadline: c.now() + 500,
+        step: 5,
+        heartbeat: 20,
+        now: c.now,
+        sleep: c.sleep,
+    });
+    assert.equal(res.ok, true);
+    assert.ok(calls > 1, 'the predicate ran on the null snapshot and again on the heartbeat');
+});
+
 test('N40: the exported defaults are the documented ones', () => {
     assert.equal(WAIT_STEP_MS, 25);
     assert.equal(WAIT_HEARTBEAT_MS, 250);
