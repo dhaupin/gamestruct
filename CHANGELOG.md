@@ -6,6 +6,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed: the shell is coreforge 1.5.1
+
+- `coreforge update` took 1.1.6 -> 1.5.1 in one pass: the current docs shell, the resolved theme pack, `docs/assets/site.css` as the site's own seam, `docs/theme.md`, and the shell's CLI reference (the site's own `docs/cli.md` wins the `cli/` permalink).
+- The 1.5 entry points import site-owned page registries that `update` cannot seed, so `web/src/pages/routes.jsx` (this site's eight routes), `pages/layout.jsx`, `pages/shell.jsx`, `pages/nav.js`, `pages/seo.js` and `web/src/pages.css` are authored here.
+- `site.config.js` gains `profile`, `mount`, `layout`, `build`, `performance` and `theme.pack` at their documented defaults.
+- Receipts: census `forked` -> `template`, `doctor` 23 gates 0 fails, build PASS, battery 37/37.
+
 ## [1.7.1] - 2026-12-04
 
 ### 2026-12-04 - an image descriptor says it is an image, and who took it
