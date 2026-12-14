@@ -160,3 +160,7 @@ binding.
 npx gamestruct version
 npx gamestruct help
 ```
+
+## The shell's own verbs
+
+gamestruct is stamped from coreforge, and the shell's verbs - `create`, `sync`, `build`, `update`, `check`, `doctor` - are documented on [the shell's CLI page](/gamestruct/shell-cli/). This page is gamestruct's own command surface.

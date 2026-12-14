@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed: the shell is coreforge 1.7.0, and its CLI reference moved to `shell-cli/`
+
+- `coreforge update` took 1.6.0 -> 1.7.0. The shell's CLI reference no longer claims `cli/` - that path is this tree's own page - so it ships at `docs/shell-cli.md` (`shell-cli/`), and `docs/cli.md` links to it. The site's nav, index row, and inline links keep pointing at its own page.
+- `docs/theme.md` took the shell's new wording; the site-side difference was a stale `version:` line, now this package's version.
+- Receipts: `npm run check` green - battery, docs, packs conformance (10/10), `sync:check`.
+
 ### Changed: the shell is coreforge 1.5.1
 
 - `coreforge update` took 1.1.6 -> 1.5.1 in one pass: the current docs shell, the resolved theme pack, `docs/assets/site.css` as the site's own seam, `docs/theme.md`, and the shell's CLI reference (the site's own `docs/cli.md` wins the `cli/` permalink).
