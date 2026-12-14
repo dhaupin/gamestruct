@@ -55,10 +55,11 @@
     "prepublishOnly": "npm test && npm run check",
     "site:doctor": "coreforge doctor",
     "build:web": "npm run build --prefix web",
-    "build": "npm run build --prefix web",
+    "build": "coreforge build",
     "docs": "cd docs && bundle exec jekyll build",
     "update": "coreforge update",
-    "update:check": "coreforge update --check"
+    "update:check": "coreforge update --check",
+    "build:verify": "coreforge build --verify"
   },
   "keywords": [
     "accessibility",
@@ -77,7 +78,7 @@
     "node": ">=18"
   },
   "devDependencies": {
-    "coreforge": "1.1.6",
+    "coreforge": "1.5.1",
     "packstruct": "1.1.4"
   },
   "repository": {
