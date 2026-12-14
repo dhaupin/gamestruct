@@ -89,6 +89,33 @@ await bridge.waitFor({ value_equals: { handle: 'ui:volume', value: 75 } })
 await bridge.waitFor({ event: 'approval' })
 ```
 
+### What a wait costs
+
+A door that can park a thread (the HTTP binding holds the request) pays for the
+wait once. A door that cannot - an embedded boundary, a browser page, a
+same-process bridge - can only poll, so N40 keeps the poll off the surface: the
+wait observes once, then reads the host's **change mark** (one integer that
+moves on every event) and re-observes only when it moves, with a 250 ms
+**heartbeat** that re-observes anyway, because a value can drift without
+emitting an event. Measured on a 300-row surface: 40 full snapshot rebuilds a
+second became 4, and a 600 ms wait in a real page went from 25 observations to
+4.
+
+If you write your own binding, the host owes the wait exactly one thing - a
+mark that is cheap to read and moves on every event:
+
+```js
+// host side: the mark is an integer, read without building a snapshot
+const mark = () => world.revision()
+
+// the embedded facade takes it as an optional callback; a host without one
+// keeps the honest whole-surface poll
+createFacade({ callbacks: { observe, act, events, revision: mark }, read, clear })
+```
+
+`lib/wait.mjs` exports the loop (`awaitSurface`) so a new binding inherits the
+behaviour instead of re-deriving it.
+
 ## The approval gate
 
 A consequential act can refuse with a token instead of running (N35). The world
